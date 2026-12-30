@@ -93,7 +93,7 @@ partial class Bread:Form {
     ApplicationConfiguration.Initialize();
     Directory.CreateDirectory(Root);
     if(args.Contains("--verify")){Checks.Run().GetAwaiter().GetResult();return;}
-    using var mutex=new Mutex(true,@"Local\BreadLauncher-"+(args.Contains("--smoke")?"Smoke":args.Contains("--packs")?"PackTests":args.Contains("--integration")?"Integration":"Desktop"),out bool first);
+    using var mutex=new Mutex(true,@"Local\BreadLauncher-"+(args.Contains("--smoke")?"Smoke":args.Contains("--packs")?"PackTests":args.Contains("--integration")?"Integration-"+Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Root.ToUpperInvariant()))):"Desktop"),out bool first);
     if(!first)return;
     if(args.Contains("--integration")){
        var form=new Bread();form.Shown+=async(_,_)=>{try{await form.RecoverJobs();await form.Integration();}catch(Exception e){File.AppendAllText("integration.log",e.ToString());Environment.ExitCode=1;}finally{form.Close();}};
@@ -160,6 +160,13 @@ partial class Bread:Form {
     switch(op){
       case "state":return State();
       case "dirty":dirty=q["value"].GetValue<bool>();break;
+      case "help":
+        Open(value switch{
+           "entra"=>"https://entra.microsoft.com/",
+           "guide"=>En?"https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-register-app":"https://learn.microsoft.com/ru-ru/entra/identity-platform/quickstart-register-app",
+           "review"=>"https://aka.ms/mce-reviewappid",
+           _=>throw new InvalidDataException("action")
+        });break;
       case "client":SetClient(value.Trim());break;
       case "settings":
         var s=q["value"].AsObject();Check(s.ToJsonString().Length<50000);

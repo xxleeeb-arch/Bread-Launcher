@@ -1,16 +1,19 @@
+import L from "./locales.json"
+import {Raycaster,Vector2} from "three"
+import {savedSkins,saveSkin,deleteSkin} from "./library"
 import {SkinViewer,IdleAnimation,WalkingAnimation,RunningAnimation,FunctionAnimation,WaveAnimation,CrouchAnimation} from "skinview3d"
 import {loadSkinToCanvas} from "skinview-utils"
-import {Pencil,Eraser,PaintBucket,Pipette,Undo2,Redo2,Save,Upload,Download,RotateCcw} from "lucide"
+import {Pencil,Eraser,PaintBucket,Pipette,Undo2,Redo2,Save,Upload,Download,RotateCcw,Trash2} from "lucide"
 export function editor({main,el,row,bar,stack,card,grid,btn,input,select,check,label,txt,small,h,t,toast,call,fail,me,go,refresh}){
  const cn=()=>{let c=el("canvas","pixels");c.width=c.height=64;return c}
  let canvas=cn(),ctx=canvas.getContext("2d",{willReadFrequently:true}),display=cn(),board=el("div","board",display),view=el("div","viewer"),viewer,observer
- display.width=display.height=1024;display.tabIndex=0;display.setAttribute("aria-label",t("Развёртка|Texture"))
+ display.width=display.height=1024;display.tabIndex=0;display.setAttribute("aria-label",t(L.texture))
  const g=display.getContext("2d");g.imageSmoothingEnabled=false
- let dirty=false,tool=0,mirror=false,lines=true,show=true,part="all",outer=false,painting=false,previous=null,undo=[],redo=[],last="",loading=false,dead=false
- let color=input("#ec983b","color"),alpha=input(255,"range"),scale=input(100,"range"),model=select([["default","Classic"],["slim","Slim"]],"default",()=>{change();render()}),title=input("","text","Название|Name"),shelf=row()
- scale.min=70;scale.max=450;scale.oninput=()=>display.style.width=scale.value+"%"
+ let dirty=false,tool=0,mirror=false,lines=true,show=true,part="all",outer=false,painting=false,previous=null,undo=[],redo=[],frameId=0,loading=false,dead=false,drawing3D=false
+ let color=input("#ec983b","color"),alpha=input(255,"range"),scale=input(100,"range"),model=select([["default","Classic"],["slim","Slim"]],"default",()=>{change();render()}),title=input("","text",L.name),shelf=row()
+ scale.min=70;scale.max=450;scale.value=100;scale.oninput=()=>display.style.width=scale.value+"%"
  alpha.min=0;alpha.max=255;alpha.value=255;alpha.disabled=true
- let cape="",raw="",rawPixels="",parts=["head","body","rightArm","leftArm","rightLeg","leftLeg"],names=["Голова|Head","Корпус|Body","Правая рука|Right arm","Левая рука|Left arm","Правая нога|Right leg","Левая нога|Left leg"],hidden=new Set()
+ let cape="",raw="",rawPixels="",parts=["head","body","rightArm","leftArm","rightLeg","leftLeg"],names=[L.head,L.body,L.rightArm,L.leftArm,L.rightLeg,L.leftLeg],hidden=new Set()
  const rects=[[[0,0],[32,0]],[[16,16],[16,32]],[[40,16],[40,32]],[[32,48],[48,48]],[[0,16],[0,32]],[[16,48],[0,48]]]
  function hit(x,y,layer=outer){
    for(let i=0;i<6;i++){
@@ -43,6 +46,11 @@ export function editor({main,el,row,bar,stack,card,grid,btn,input,select,check,l
    render()
  }
  function render(){
+    if(!frameId)frameId=requestAnimationFrame(refreshDisplay)
+ }
+ function refreshDisplay(){
+    frameId=0
+    if(dead)return
     g.clearRect(0,0,1024,1024);g.drawImage(canvas,0,0,1024,1024)
     g.fillStyle="#1c17195c";for(let y=0;y<64;y++)for(let x=0;x<64;x++)if(!allowed(x,y))g.fillRect(x*16,y*16,16,16)
     if(lines){for(let i=0;i<64;i++){g.fillStyle=i%8?"#16161832":"#1d171a77";g.fillRect(i*16,0,2,1024);g.fillRect(0,i*16,1024,2)}}
@@ -55,9 +63,18 @@ export function editor({main,el,row,bar,stack,card,grid,btn,input,select,check,l
  function imageData(){return ctx.getImageData(0,0,64,64)}
  function mark(v){dirty=v;call("dirty",v).catch(fail)}
  function value(){const data=canvas.toDataURL();return {skin:raw&&data===rawPixels?raw:data,model:model.value,cape,name:title.value}}
- function change(){mark(true);localStorage.setItem("draft",JSON.stringify(value()))}
- function before(){undo.push(imageData());if(undo.length>80)undo.shift();redo=[]}
- function history(a,b){if(!a.length)return;b.push(imageData());ctx.putImageData(a.pop(),0,0);change();render()}
+ function change(){
+   mark(true)
+   try{localStorage.setItem("draft",JSON.stringify({...value(),unsaved:true}))}catch(e){fail(e)}
+ }
+ title.oninput=change;title.maxLength=80
+ function snapshot(){return {pixels:imageData(),source:raw,rendered:rawPixels,model:model.value}}
+ function before(){undo.push(snapshot());if(undo.length>80)undo.shift();redo=[]}
+ function history(a,b){
+   if(!a.length)return
+   b.push(snapshot());const v=a.pop()
+   raw=v.source;rawPixels=v.rendered;model.value=v.model;ctx.putImageData(v.pixels,0,0);change();render()
+ }
  function paint(x,y){
    if(!allowed(x,y))return
    const frame=imageData(),bytes=frame.data,offset=(x,y)=>(y*64+x)*4
@@ -93,7 +110,7 @@ export function editor({main,el,row,bar,stack,card,grid,btn,input,select,check,l
  display.onpointermove=e=>{if(painting&&tool<2)draw(e)}
  display.onlostpointercapture=()=>{if(painting&&tool!==3)change();painting=false;previous=null}
  const toolRow=row();toolRow.classList.add("tools")
- ;[[Pencil,"Карандаш|Pencil"],[Eraser,"Ластик|Eraser"],[PaintBucket,"Заливка|Fill"],[Pipette,"Пипетка|Pick"],[Undo2,"Отмена|Undo"],[Redo2,"Повтор|Redo"]].forEach(([icon,name],i)=>{
+ ;[[Pencil,L.pencil],[Eraser,L.eraser],[PaintBucket,L.fill],[Pipette,L.pick],[Undo2,L.undo],[Redo2,L.redo]].forEach(([icon,name],i)=>{
     let a=btn("",()=>{if(i>3)return i===4?history(undo,redo):history(redo,undo);tool=i;[...toolRow.children].forEach((b,j)=>b.classList.toggle("on",i===j))},icon,i===0?"on":"")
     a.title=t(name);a.setAttribute("aria-label",a.title);toolRow.append(a)
  })
@@ -101,6 +118,10 @@ export function editor({main,el,row,bar,stack,card,grid,btn,input,select,check,l
  document.addEventListener("keydown",key)
  async function decode(data,isCape=false){
    if(!data.startsWith("data:image/png;base64,iVBOR")||data.length>1500000)throw "format"
+   const header=Uint8Array.from(atob(data.slice(data.indexOf(",")+1,data.indexOf(",")+33)),c=>c.charCodeAt(0))
+   if(header.length!==24)throw "format"
+   const fields=new DataView(header.buffer)
+   if(fields.getUint32(16)!==64||!(fields.getUint32(20)===32||!isCape&&fields.getUint32(20)===64))throw "format"
    let image=new Image();image.src=data;await image.decode()
    if(image.width!==64||!(image.height===32||!isCape&&image.height===64))throw "format"
    return image
@@ -113,7 +134,8 @@ export function editor({main,el,row,bar,stack,card,grid,btn,input,select,check,l
     if(isCape){cape=data;viewer?.loadCape(image)}
     else{
       if(!initial)before()
-      if(image.height===32){model.value="default";loadSkinToCanvas(canvas,image)}else{ctx.clearRect(0,0,64,64);ctx.drawImage(image,0,0)}
+      if(image.height===64&&data===rawPixels)raw=""
+      if(image.height===32){model.value="default";loadSkinToCanvas(canvas,image);if(!initial)toast(t(L.legacyImport))}else{ctx.clearRect(0,0,64,64);ctx.drawImage(image,0,0)}
       raw=data;rawPixels=canvas.toDataURL();render()
     }
     if(!initial)change()
@@ -125,47 +147,116 @@ export function editor({main,el,row,bar,stack,card,grid,btn,input,select,check,l
      let reader=new FileReader();reader.onload=()=>load(reader.result,isCape).catch(fail);reader.readAsDataURL(f)
    };file.click()
  }
- function discard(){return !dirty||confirm(t("Оставить несохранённый рисунок в черновике?|Leave the unsaved drawing as a draft?"))}
+ function discard(){return !dirty||confirm(t(L.leaveTheUnsavedDrawingAsADraft))}
+ async function replaceWork(){
+   if(!dirty)return true
+   if(!confirm(t(L.saveBeforeReplace)))return false
+   await save()
+   return true
+ }
  async function restore(v){
    if(!v)return;title.value=v.name;model.value=v.model;await load(v.skin,false,true);cape="";viewer?.loadCape(null);if(v.cape)await load(v.cape,true,true)
-   undo=[];redo=[];mark(false);localStorage.setItem("draft",JSON.stringify(v))
+   undo=[];redo=[];mark(!!v.unsaved);localStorage.setItem("draft",JSON.stringify(v))
+   if(v.unsaved)toast(t(L.restoreDraft))
  }
- const list=()=>JSON.parse(localStorage.getItem("library")||"[]")
- function library(){
-   shelf.replaceChildren(...list().map((v,i)=>btn(v.name||"PNG "+(i+1),async()=>{if(discard())await restore(v)})))
+ async function library(){
+   const list=await savedSkins()
+   if(dead)return
+   shelf.replaceChildren()
+   if(!list.length){shelf.append(txt(t(L.emptyLibrary)));return}
+   for(let v of list){
+     const preview=el("canvas","skin-face");preview.width=preview.height=8
+     const g=preview.getContext("2d");g.imageSmoothingEnabled=false
+     decode(v.skin).then(im=>{g.drawImage(im,8,8,8,8,0,0,8,8);g.drawImage(im,40,8,8,8,0,0,8,8)}).catch(fail)
+     const open=btn(v.name||t(L.savedSkin)+" "+v.id,async()=>{if(await replaceWork())await restore(v)})
+     open.prepend(preview)
+     const remove=btn("",async()=>{if(confirm(t(L.deleteSkin))){await deleteSkin(v.id);await library()}},Trash2,"danger")
+     remove.title=t(L.deleteSkin);remove.setAttribute("aria-label",remove.title)
+     shelf.append(row(open,remove))
+   }
  }
- function save(){let all=list();all.unshift(value());localStorage.setItem("library",JSON.stringify(all));localStorage.setItem("draft",JSON.stringify(value()));mark(false);library();toast(t("Сохранено локально|Saved locally"))}
+ async function save(){
+   const entry=value()
+   const id=await saveSkin(entry)
+   if(!dead&&JSON.stringify(value())===JSON.stringify(entry)){
+     localStorage.setItem("draft",JSON.stringify({...entry,id}));mark(false)
+   }
+   await library();toast(t(L.savedLocally))
+ }
  let speed=input(100,"range");speed.min=10;speed.max=250;speed.oninput=()=>{if(viewer?.animation)viewer.animation.speed=speed.value/100}
- let pose=select(["Поза|Still","Ожидание|Idle","Ходьба|Walk","Бег|Run","Прыжок|Jump","Приседание|Crouch","Взмах|Wave"].map((x,i)=>[i,t(x)]),0,i=>{
+ const pause=btn(L.pausePose,()=>{
+   if(!viewer?.animation)return
+   viewer.animation.paused=!viewer.animation.paused
+   pause.querySelector("span").textContent=t(viewer.animation.paused?L.resumePose:L.pausePose)
+ })
+ pause.disabled=true
+ let pose=select([L.still,L.idle,L.walk,L.run,L.jump,L.crouch,L.wave].map((x,i)=>[i,t(x)]),0,i=>{
    if(!viewer)return
    viewer.animation=[null,new IdleAnimation(),new WalkingAnimation(),new RunningAnimation(),new FunctionAnimation((p,t)=>{let y=Math.max(0,Math.sin(t*4));p.position.y=y*5;p.skin.leftArm.rotation.z=y;p.skin.rightArm.rotation.z=-y;p.cape.rotation.x=.2+y*.52}),new CrouchAnimation(),new WaveAnimation()][i]
    if(+i!==4)viewer.playerObject.position.y=0;speed.oninput()
+   pause.disabled=!viewer.animation;pause.querySelector("span").textContent=t(L.pausePose)
  })
  let palettes=row(...["#ec983b","#743e24","#fff0c8","#30202b","#6ebd97","#6088db","#e65a5b","#ffffff"].map(c=>{let b=btn("",()=>color.value=c,null,"palette");b.style.background=c;b.title=c;b.setAttribute("aria-label",c);return b}))
  let session=me()
- const actions=row(btn("Новый|New",()=>{if(discard()){fresh();change()}}),btn("Импорт PNG|Import PNG",()=>choose(false),Upload),btn("Сохранить|Save",save,Save,"primary"),btn("Экспорт PNG|Export PNG",()=>call("png",value().skin),Download))
+ const hint=small(t(L.orbitHint))
+ const paintMode=check(L.draw3d,false,on=>{
+    drawing3D=on
+    if(viewer)viewer.controls.enableRotate=!on
+    hint.textContent=t(on?L.paint3dHint:L.orbitHint);view.classList.toggle("paint",on)
+ })
+ const actions=row(btn(L.new,async()=>{if(await replaceWork()){cape="";viewer?.loadCape(null);title.value="";fresh();change()}}),btn(L.importPng,()=>choose(false),Upload),btn(L.save,save,Save,"primary"),btn(L.exportPng,()=>call("png",value().skin),Download))
  const visible=parts.map((p,i)=>check(names[i],true,v=>{v?hidden.delete(p):hidden.add(p);render()}))
  main.append(actions,el("div","editor",
-  card(toolRow,board,row(color,palettes),row(check("Сетка|Grid",true,v=>{lines=v;render()}),check("Зеркало|Mirror",false,v=>mirror=v)),
-    select([["base",t("Основа|Base layer")],["outer",t("Внешний слой|Outer layer")]],"base",v=>{outer=v==="outer";alpha.disabled=!outer;render()}),
-    select([["all",t("Все части|All parts")],...parts.map((p,i)=>[p,t(names[i])])],"all",v=>{part=v;render()}),label("Масштаб|Zoom",scale),label("Непрозрачность|Opacity",alpha)),
-  card(row(model,btn("Камера|Camera",()=>{viewer.controls.reset();viewer.zoom=.88},RotateCcw)),view,row(pose,btn("Пауза|Pause",()=>{if(viewer?.animation)viewer.animation.paused=!viewer.animation.paused})),label("Скорость|Speed",speed),
-   row(check("Внешний слой|Outer layer",true,v=>{show=v;render()}),check("Тёмный фон|Dark backdrop",false,v=>view.style.background=v?"#202023":"")),row(...visible))),
-  card(h(t("Библиотека|Library")),title,shelf),
-  card(h(t("Локальный плащ|Local cape")),txt(t("Виден только в этом редакторе. Сохраните вместе со скином.|Only visible in this editor. Saved with the skin.")),row(btn("PNG 64×32",()=>choose(true),Upload),btn("Экспорт плаща|Export cape",()=>{if(!cape)throw "format";return call("png",cape)},Download),btn("Снять|Remove",()=>{cape="";viewer?.loadCape(null);change()}))))
+  card(toolRow,board,row(color,palettes),row(check(L.grid,true,v=>{lines=v;render()}),check(L.mirror,false,v=>mirror=v)),
+    select([["base",t(L.baseLayer)],["outer",t(L.outerLayer)]],"base",v=>{outer=v==="outer";alpha.disabled=!outer;render()}),
+    select([["all",t(L.allParts)],...parts.map((p,i)=>[p,t(names[i])])],"all",v=>{part=v;render()}),label(L.zoom,scale),label(L.opacity,alpha)),
+  card(row(model,btn(L.camera,()=>{if(viewer){viewer.controls.reset();viewer.zoom=.88}},RotateCcw)),view,row(pose,pause),label(L.speed,speed),
+   row(paintMode,check(L.outerLayer,true,v=>{show=v;render()}),check(L.darkBackdrop,false,v=>view.style.background=v?"#202023":"")),row(...visible),hint)),
+  card(h(t(L.library)),title,shelf),
+  card(h(t(L.localCape)),txt(t(L.onlyVisibleInThisEditorSavedWith)),row(btn("PNG 64×32",()=>choose(true),Upload),btn(L.exportCape,()=>{if(!cape)throw "format";return call("png",cape)},Download),btn(L.remove231,()=>{cape="";viewer?.loadCape(null);change()}))))
  if(session){
    let profile=session.profile,skin=profile.skins?.find(s=>s.state==="ACTIVE")
-   const apply=async(op,v)=>{if(!confirm(t("Применить к аккаунту|Apply to account")+" "+session.name+"?"))return;await call(op,v,{model:model.value==="slim"?"slim":"classic"});await refresh();toast(t("Применено|Applied"))}
-   main.append(card(h(session.name),row(skin&&btn("Текущий скин|Current skin",async()=>{let data=await call("texture",skin.id);model.value=skin.variant==="SLIM"?"slim":"default";await load(data)}),btn("Применить скин|Apply skin",()=>apply("skin",value().skin),"","primary")),
-    ...(profile.capes||[]).map(c=>row(btn(c.alias,async()=>load(await call("texture",c.id),true)),btn("Применить плащ|Apply cape",()=>apply("cape",c.id)))),btn("Снять официальный плащ|Hide official cape",()=>apply("cape",""))))
- }else main.append(btn("Войти для применения|Sign in to apply",()=>go(8)))
+   const apply=async(op,v)=>{if(!confirm(t(L.applyToAccount)+" "+session.name+"?"))return;await call(op,v,{model:model.value==="slim"?"slim":"classic"});await refresh();toast(t(L.applied))}
+   main.append(card(h(session.name),row(skin&&btn(L.currentSkin,async()=>{let data=await call("texture",skin.id);model.value=skin.variant==="SLIM"?"slim":"default";await load(data)}),btn(L.applySkin,()=>apply("skin",value().skin),"","primary")),
+    ...(profile.capes||[]).map(c=>row(btn(c.alias,async()=>load(await call("texture",c.id),true)),btn(L.applyCape,()=>apply("cape",c.id)))),btn(L.hideOfficialCape,()=>apply("cape",""))))
+ }else main.append(btn(L.signInToApply,()=>go(8)))
  try{
     viewer=new SkinViewer({width:Math.max(view.clientWidth,200),height:view.clientHeight,zoom:.88,background:null})
     view.append(viewer.canvas);viewer.controls.enablePan=true;viewer.controls.minDistance=15;viewer.controls.maxDistance=160
     viewer.playerObject.rotation.y=-.32;viewer.camera.position.y=7;viewer.controls.update();viewer.controls.saveState()
     observer=new ResizeObserver(()=>{if(view.clientWidth&&view.clientHeight)viewer.setSize(view.clientWidth,view.clientHeight)});observer.observe(view)
- }catch(e){view.replaceChildren(String(e));viewer=null}
- const visibility=e=>{if(viewer)viewer.paused=e.detail};document.addEventListener("breadvisibility",visibility)
- fresh();sample();library();restore(JSON.parse(localStorage.getItem("draft")||"null")).catch(fail)
- return ()=>{if(!discard())return false;dead=true;mark(false);observer?.disconnect();viewer?.dispose();document.removeEventListener("keydown",key);document.removeEventListener("breadvisibility",visibility)}
+    const cursor=new Vector2(),ray=new Raycaster(),surface=viewer.canvas
+    let stroke=null
+    function modelPoint(e){
+       if(!drawing3D||outer&&!show)return
+       const rect=surface.getBoundingClientRect()
+       cursor.set(2*(e.clientX-rect.left)/rect.width-1,1-2*(e.clientY-rect.top)/rect.height)
+       viewer.camera.updateMatrixWorld();viewer.playerObject.updateMatrixWorld(true)
+       ray.setFromCamera(cursor,viewer.camera)
+       const meshes=parts.filter(p=>!hidden.has(p)).map(p=>viewer.playerObject.skin[p][outer?"outerLayer":"innerLayer"])
+       const first=ray.intersectObjects(meshes,true)[0]
+       if(!first?.uv)return
+       const x=Math.floor(first.uv.x*64),y=Math.floor((1-first.uv.y)*64)
+       if(allowed(x,y))return [x,y]
+    }
+    surface.addEventListener("pointerdown",e=>{
+       if(!drawing3D||e.button!==0||stroke!=null||loading||painting)return
+       e.stopImmediatePropagation();e.preventDefault()
+       const point=modelPoint(e);if(!point)return
+       stroke=e.pointerId
+       if(surface.hasPointerCapture?.(stroke)===false&&e.isTrusted)surface.setPointerCapture(stroke)
+       if(tool!==3)before()
+       paint(...point)
+    },true)
+    surface.addEventListener("pointermove",e=>{
+       if(e.pointerId===stroke&&tool<2){const p=modelPoint(e);if(p)paint(...p)}
+    })
+    for(const event of ["pointerup","pointercancel","lostpointercapture"])surface.addEventListener(event,e=>{
+       if(e.pointerId===stroke){stroke=null;if(tool!==3)change()}
+    })
+ }catch(e){view.replaceChildren(t(L.noViewer));viewer=null;pose.disabled=true;paintMode.querySelector("input").disabled=true}
+ const visibility=e=>{if(viewer)viewer.renderPaused=e.detail};document.addEventListener("breadvisibility",visibility)
+ fresh();sample();library().catch(fail)
+ try{restore(JSON.parse(localStorage.getItem("draft")||"null")).catch(fail)}catch(e){fail(e)}
+ return ()=>{if(!discard())return false;dead=true;cancelAnimationFrame(frameId);mark(false);observer?.disconnect();viewer?.dispose();document.removeEventListener("keydown",key);document.removeEventListener("breadvisibility",visibility)}
 }

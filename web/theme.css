@@ -79,3 +79,10 @@ button[aria-busy=true]::after{content:"";position:absolute;inset:auto 0 0;height
 @keyframes wait{0%{transform:translateX(-96%)}50%{transform:translateX(-5%)}100%{transform:translateX(100%)}}
 @media(max-height:500px){aside{gap:0}aside button{padding-block:6px}.brand{margin-bottom:3px}}
 @media(max-width:980px){aside button{padding-inline:0}}
+.instructions{white-space:pre-line}
+details summary{cursor:pointer;font-weight:650}
+details[open] summary{margin-bottom:14px}
+.skin-face{width:30px;height:30px;image-rendering:pixelated;border-radius:4px}
+.viewer.paint canvas{cursor:crosshair}
+.still button:enabled{transform:none!important}
+details summary:focus-visible{outline:3px solid #6ecbff;outline-offset:3px}

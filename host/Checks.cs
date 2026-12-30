@@ -51,7 +51,10 @@ partial class Bread {
            await Js("theme.value='dark';theme.dispatchEvent(new Event('change'));document.querySelector('main input[type=checkbox]').click()");
            await Task.Delay(350);
          }
-         if(route==8)await Task.Delay(1800);
+         if(route==8){
+            await Js("if(document.querySelector('main details'))document.querySelector('main details').open=true");
+            await Task.Delay(1800);
+         }
          if(route==6)await Task.Delay(1100);
          await Capture("page"+route);
          if(route==3){
@@ -97,7 +100,31 @@ partial class Bread {
               const ctx=src.getContext('2d');ctx.drawImage(im,0,0)
               test(ctx.getImageData(41,9,1,1).data[3]===255&&ctx.getImageData(40,8,1,1).data[3]===0,'alpha')
               test(JSON.parse(localStorage.draft).skin===final,'draft')
-              button('Сохранить').click();await sleep();test(JSON.parse(localStorage.library)[0].skin===final,'save')
+              button('Сохранить').click()
+              for(let i=0;i<20&&!JSON.parse(localStorage.draft).id;i++)await sleep()
+              const id=JSON.parse(localStorage.draft).id
+              const readSaved=await new Promise((ok,no)=>{
+                const req=indexedDB.open('BreadSkins')
+                req.onsuccess=()=>{const r=req.result.transaction('skins').objectStore('skins').get(id);r.onsuccess=()=>ok(r.result);r.onerror=no}
+                req.onerror=no
+              })
+              test(readSaved.skin===final&&readSaved.model==='slim','save')
+              pick(selectors[0],"base");pick(selectors[2],"default");pick(selectors[3],"0")
+              await sleep()
+              const paint3d=document.querySelectorAll('.editor .card')[1].querySelector('input[type=checkbox]')
+              paint3d.click()
+              const surface=view.querySelector('canvas'),vrect=surface.getBoundingClientRect()
+              const pos={clientX:vrect.left+vrect.width/2,clientY:vrect.top+vrect.height/2,pointerId:102,button:0,bubbles:true}
+              surface.dispatchEvent(new PointerEvent("pointerdown",pos));surface.dispatchEvent(new PointerEvent("pointerup",pos))
+              await sleep();const changed=await read();test(changed!==final,'raycast')
+              im.src=changed;await im.decode();ctx.clearRect(0,0,64,64);ctx.drawImage(im,0,0)
+              const chest=ctx.getImageData(20,20,8,12).data
+              test(chest.some((v,i)=>i%4===3&&v===255),'chest UV')
+              b[4].click();await sleep();test(await read()===final,'3d undo')
+              window.confirm=()=>false
+              document.querySelector('[data-route="0"]').click()
+              test(canv.isConnected,'warn unsaved')
+              window.confirm=()=>true
               window.skinTest='passed'
            })().catch(e=>window.skinTest=String(e))
            """.Replace("await (await fetch(url)).blob()","Uint8Array.from(atob(url.split(',')[1]),c=>c.charCodeAt(0))"));
