@@ -13,7 +13,7 @@ function fail(e){let s=String(e);toast(t(errors[s]||"Не удалось вып�
 api.addEventListener("message",({data:d})=>{
  if(d.seq){let p=waiting.get(d.seq);waiting.delete(d.seq);if(p)d.error?p.no(d.error):p.ok(d.value)}
  if(d.message)fail(d.message)
- if(d.queue){state.queue=d.queue;if(route===7)downloads();let tag=$("#queue");if(tag)tag.textContent=summary()}
+ if(d.queue){if(!state)return;let next=d.queue.find(j=>j.status==="running")?.id;if(next!==state.queue.find(j=>j.status==="running")?.id)active=null;state.queue=d.queue;if(route===7)downloads();let tag=$("#queue");if(tag)tag.textContent=summary()}
  if(d.progress){active=d.progress;showProgress()}
  if(d.line){live.push(d.line);if(live.length>300)live.shift();let log=$("#live");if(log)log.textContent=live.join("\n")}
  if(d.offline)toast(t("Нет сети · из кэша|Offline · cached"))
@@ -288,16 +288,28 @@ function settings(){
  let wall=card(h(t("Обои|Wallpaper")),preview,state.swamp&&small("Swamp Nighttime · Mariana Salimena / Mojang Studios · Steam Workshop 2632049677"),row(state.swamp&&btn("Ночное болото|Swamp Nighttime",async()=>{opts.video="";opts.wall="swamp";await save();display()}),btn("Мельница|Mill",async()=>{opts.video="";opts.wall="mill";await save();display()}),btn("JPG / PNG / WebP",async()=>{let file=await call("wall");if(file){opts.wall=file;opts.video="";await save();display()}})),grid(label("Масштаб|Zoom",range("zoom",100,200,100)),label("Затемнение|Shade",range("dim",0,85,8)),label("X",range("x",0,100,50)),label("Y",range("y",0,100,50))))
  wall.oninput=display
  let url=input(opts.video||"","url","Steam Workshop URL"),urls=[["3120899076","Serene Snow"],["2632049677","Swamp Nighttime · Scene"],["2902939420","Cozy Snow"]]
- const update=btn("Проверить обновления|Check for updates",async()=>{let r=await call("updates");if(r.newer&&r.enabled&&confirm(r.tag+"\n"+r.notes+"\n"+t("Установить?|Install?")))await call("update");else alert(r.tag+"\n"+r.notes)})
+ const status=stack()
+ const update=btn("Проверить обновления|Check for updates",async()=>{
+   let r=await call("updates")
+   if(r.empty){status.replaceChildren(txt(t("Стабильных выпусков пока нет.|There are no stable releases yet.")));return}
+   status.replaceChildren(h(r.tag),el("pre","",r.notes))
+   if(!r.newer){status.append(txt(t("Установлена актуальная версия.|You are up to date.")));return}
+   if(!r.enabled){status.append(txt(t("Установка обновлений требует установленного приложения с ключом проверки подписи.|Updates require an installed build with a verification key.")));return}
+   status.append(btn("Установить обновление|Install update",async()=>{
+     if(!confirm(t("Скачать и проверить обновление|Download and verify update")+" "+r.tag+"?"))return
+     let p=el("progress"),s=small("");p.id="progress";s.id="speed";status.append(p,s)
+     try{await call("update",r.tag)}finally{p.remove();s.remove()}
+   },Download,"primary"))
+ })
  main.append(card(grid(label("Язык|Language",select([["ru","Русский"],["en","English"]],opts.lang||"ru",prop("lang"))),label("Тема|Theme",select([["dark",t("Тёмная|Dark")],["light",t("Светлая|Light")],["system",t("Системная|System")]],opts.theme||"dark",prop("theme"))),label("Акцент|Accent",color)),
  row(toggle("Liquid Glass","glass",true),toggle("Слабый GPU|Low GPU","low"),btn("Выбрать шрифт|Choose font",async()=>{let f=await call("font");if(f)await prop("font")(f)}),btn("Roboto Flex",()=>prop("font")(""))),
  grid(label("Интенсивность|Intensity",range("strength",0,100,65)),label("Движение|Motion",select([["full",t("Полное|Full")],["reduce",t("Меньше|Reduced")],["off",t("Выключено|Off")]],opts.motion||"full",prop("motion"))))),
  wall,card(h("Wallpaper Engine"),txt(t("Нужна локальная подписка Steam. Видео работает в лаунчере, сцены открываются в отдельном окне.|Steam subscription required. Video plays in the launcher. Scenes open separately.")),
  row(...urls.map(([id,n])=>btn(n,()=>url.value="https://steamcommunity.com/sharedfiles/filedetails/?id="+id))),url,row(btn("Steam",()=>call("workshop",url.value,{action:"open"})),btn("Применить видео|Apply video",()=>wallpaper(url.value)),btn("Окно сцены|Scene window",()=>call("workshop",url.value,{action:"window"})))),
- card(h("Java Edition"),txt(state.path),row(btn("Перенести с копированием|Copy to new folder",async()=>{set(await call("location"));go(10)}),...[21,25].map(v=>btn("Java "+v,async()=>toast(await call("java",String(v))),Download))),txt(t("Память, Java и окно настраиваются в каждой сборке.|Set RAM, Java and window size per instance.")),
+ card(h("Java Edition"),txt(state.path),row(btn("Перенести с копированием|Copy to new folder",async()=>{set(await call("location"));go(10)}),...[8,17,21,25].map(v=>btn("Java "+v,async()=>{set(await call("java",String(v)));go(7)},Download))),txt(t("Память, Java и окно настраиваются в каждой сборке.|Set RAM, Java and window size per instance.")),
  row(toggle("Автономный запуск|Offline launch","offline"),toggle("Свернуть при старте|Minimize on play","minimize")),label("Параллельные загрузки|Parallel downloads",range("parallel",1,8,4))),
  card(h(t("Приватность и обновления|Privacy and updates")),state.discord?row(toggle("Discord","discord"),toggle("Показывать название сборки|Share instance name","share")):txt(t("Для Discord нужен BREAD_DISCORD_ID|Discord requires BREAD_DISCORD_ID")),
- toggle("Проверять GitHub Releases при старте|Check GitHub Releases on startup","updates"),row(update,btn("Очистить кэш|Clear cache",async()=>{if(confirm(t("Удалить кэш версий, новостей и установщиков загрузчиков?|Clear versions, news and installer cache?")))await call("cache")})),small("Bread Launcher · "+state.version)))
+ toggle("Проверять GitHub Releases при старте|Check GitHub Releases on startup","updates"),row(update,btn("Очистить кэш|Clear cache",async()=>{if(confirm(t("Удалить кэш версий, новостей и установщиков загрузчиков?|Clear versions, news and installer cache?")))await call("cache")})),status,small("Bread Launcher · "+state.version)))
 }
 function skins(){dispose=editor({main,el,row,bar,stack,card,grid,btn,input,select,check,label,txt,small,h,t,toast,call,fail,me,go,refresh})}
 async function init(){

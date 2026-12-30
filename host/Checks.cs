@@ -5,13 +5,24 @@ static class Checks {
     foreach(var bad in new[]{"../bad","C:/root","x\\y","a/../b","x:y","aux","a//b","a./b"}){
        try{Safe(temp,bad);throw new Exception("Path accepted");}catch(InvalidDataException){}
     }
+    var preferences=Preferences.Normalize(new JsonObject{["dark"]=false,["animations"]=false,["parallel"]=100,["color"]="file:///local",["token"]="test"});
+    Check(preferences.S("theme")=="light"&&preferences.S("motion")=="off"&&preferences.S("parallel")=="8"&&
+          preferences["color"]==null&&preferences["token"]==null);
     var b=new Build(Guid.NewGuid().ToString("N"),"Тест","1.21.1","vanilla","",2048,960,640,"","");
     var library=await Core<Library>("change",new{action="create",item=b,library=new Library([],""),available=4096});
     Check(library.items.Single()==b&&library.selected==b.id);
     var plan=await Core<string[]>("plan",b,"21");Check(plan.SequenceEqual(new[]{"1.21.1","21"}));
     Check(!Bread.Clean("accessToken: sample-test-key").Contains("sample-test-key"));
     var removed=await Core<Library>("change",new{action="delete",item=b,library,available=4096});Check(removed.items.Length==0);
-    File.WriteAllText(Path.Combine(Environment.CurrentDirectory,"checks.log"),"OK");
+    using var signing=RSA.Create(2048);
+    var key=signing.ExportSubjectPublicKeyInfoPem();
+    var payload=Encoding.UTF8.GetBytes("Bread Launcher update test");
+    var sig=signing.SignData(payload,HashAlgorithmName.SHA256,RSASignaturePadding.Pss);
+    Check(Bread.ValidSignature(new MemoryStream(payload),sig,key),"signature");
+    Check(!Bread.ValidSignature(new MemoryStream(payload),sig,null),"signature");
+    payload[0]^=1;
+    Check(!Bread.ValidSignature(new MemoryStream(payload),sig,key),"signature");
+    Directory.Delete(temp);
  }
 }
 partial class Bread {
@@ -113,6 +124,33 @@ partial class Bread {
     void Ok(string name)=>File.AppendAllText(Environment.GetCommandLineArgs().Contains("--packs")?"packs.log":"integration.log",DateTime.Now.ToString("T")+" "+name+"\n");
     settings["parallel"]=8;
     var game="1.21.1";
+    if(Environment.GetCommandLineArgs().Contains("--versions")){
+       var versions=(await Manifest()).A("versions");
+       var sources=new Dictionary<string,Build>();
+       foreach(var channel in new[]{"release","snapshot","old_alpha","old_beta"}){
+          if(Environment.GetCommandLineArgs().Any(x=>x.StartsWith("--only-"))&&!Environment.GetCommandLineArgs().Contains("--only-"+channel))continue;
+          var id=versions.First(x=>x.S("type")==channel).S("id");
+          try{
+             var b=lib.items.FirstOrDefault(x=>x.game==id&&x.loader=="vanilla");
+             if(b==null){
+                var item=new Build("",channel,id,"vanilla","",2048,1024,640,"","");
+                await Change("create",new JsonObject{["item"]=JsonSerializer.SerializeToNode(item)});
+                b=Current;
+             }
+             var era=channel.StartsWith("old_")?"legacy":"modern";
+             var source=sources.GetValueOrDefault(era);
+             if(source==null&&era=="modern")source=lib.items.FirstOrDefault(x=>x.game==game&&x.loader=="vanilla");
+             if(source!=null&&source.id!=b.id)
+                foreach(var sub in new[]{"libraries","assets"}){
+                    var dir=Path.Combine(Folder(b),sub);
+                    if(!Directory.Exists(dir))await CopyTree(Path.Combine(Folder(source),sub),dir);
+                }
+             Ok("install "+channel+" "+id);await Game(b,false,"");Check(File.Exists(Path.Combine(Folder(b),".prepared.json")));
+             Ok(channel+" "+id+" installed");sources[era]=b;
+          }catch(Exception e){Ok(id+" failed "+Clean(e.ToString()));Environment.ExitCode=1;}
+       }
+       return;
+    }
     if(Environment.GetCommandLineArgs().Contains("--loaders")){
        var vanillaTest=lib.items.First(x=>x.loader=="vanilla"&&x.game==game);
        Check(File.Exists(Path.Combine(Folder(vanillaTest),".prepared.json")),"offline");
@@ -139,7 +177,7 @@ partial class Bread {
        var before=Jobs;
        var entries=before.Append(missing).ToList();
        Save("queue.json",entries);
-       using var restarted=new Bread();
+       using var restarted=new Bread();await restarted.RecoverJobs();
        Check(restarted.Jobs.Last().status=="paused");
        Save("queue.json",before);
        Ok("interrupted queue restored as paused");
@@ -158,10 +196,10 @@ partial class Bread {
     if(Environment.GetCommandLineArgs().Contains("--packs")){
        var task=Game(Current,false,"");
        await Task.Delay(150);
-       QueueControl("paused",Current.id);
+       await QueueControl("paused",Current.id);
        try{await task;throw new Exception("pause missed");}catch(OperationCanceledException){}
        Check(Jobs.Any(j=>j.id==Current.id&&j.status=="paused"));
-       QueueControl("cancel",Current.id);
+       await QueueControl("cancel",Current.id);
        Check(!Jobs.Any(j=>j.id==Current.id));Ok("pause and cancel");
     }
     var q=JsonNode.Parse("""{"value":"fabric-api","source":"mod","type":"mod","sort":"downloads","page":0}""");

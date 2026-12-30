@@ -29,7 +29,7 @@
     <Content Include="../out/bread-core.exe" Link="bread-core.exe" CopyToOutputDirectory="PreserveNewest"/>
   </ItemGroup>
   <ItemGroup Condition="Exists('../update-public.pem')">
-    <Content Include="../update-public.pem" Link="update-public.pem" CopyToOutputDirectory="Always"/>
+    <EmbeddedResource Include="../update-public.pem" LogicalName="Bread.UpdatePublicKey"/>
   </ItemGroup>
   <Target Name="OnlyWinFormsWebView" BeforeTargets="ResolveAssemblyReferences">
     <ItemGroup><Reference Remove="@(Reference)" Condition="'%(Filename)'=='Microsoft.Web.WebView2.Wpf'"/></ItemGroup>
