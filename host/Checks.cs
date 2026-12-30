@@ -30,7 +30,7 @@ partial class Bread {
          web.ZoomFactor=scale;await Capture("home"+(int)(scale*100));
        }
        web.ZoomFactor=1;
-       foreach(var route in new[]{10,3,1,2,7,0}){
+       foreach(var route in new[]{10,3,1,2,7,8,6,0}){
          await Js($"document.querySelector('[data-route=\"{route}\"]').click()");
          if(route==3)await Task.Delay(1300);
          if(route==10){
@@ -40,6 +40,8 @@ partial class Bread {
            await Js("theme.value='dark';theme.dispatchEvent(new Event('change'));document.querySelector('main input[type=checkbox]').click()");
            await Task.Delay(350);
          }
+         if(route==8)await Task.Delay(1800);
+         if(route==6)await Task.Delay(1100);
          await Capture("page"+route);
          if(route==3){
            report.Add(await Js("JSON.stringify([...document.querySelectorAll('canvas')].map(c=>[c.width,c.height]))"));
@@ -88,7 +90,9 @@ partial class Bread {
               window.skinTest='passed'
            })().catch(e=>window.skinTest=String(e))
            """.Replace("await (await fetch(url)).blob()","Uint8Array.from(atob(url.split(',')[1]),c=>c.charCodeAt(0))"));
-           await Task.Delay(3000);report.Add("skins "+await Js("window.skinTest"));
+           for(var trial=0;trial<40&&await Js("window.skinTest??null")=="null";trial++)await Task.Delay(200);
+           var result=await Js("window.skinTest");report.Add("skins "+result);
+           if(result!="\"passed\"")Environment.ExitCode=1;
            await Js("window.confirm=()=>true;localStorage.clear()");
          }
        }
@@ -98,7 +102,7 @@ partial class Bread {
           try{report.Add(p.Kind+" KB "+Process.GetProcessById(p.ProcessId).WorkingSet64/1024);}catch{}
        }
        report.Add("host KB "+Process.GetCurrentProcess().WorkingSet64/1024);
-    }catch(Exception e){report.Add(e.ToString());}
+    }catch(Exception e){report.Add(e.ToString());Environment.ExitCode=1;}
     File.WriteAllLines("smoke.log",report);dirty=false;Close();
  }
 }
@@ -109,6 +113,27 @@ partial class Bread {
     void Ok(string name)=>File.AppendAllText(Environment.GetCommandLineArgs().Contains("--packs")?"packs.log":"integration.log",DateTime.Now.ToString("T")+" "+name+"\n");
     settings["parallel"]=8;
     var game="1.21.1";
+    if(Environment.GetCommandLineArgs().Contains("--loaders")){
+       var vanillaTest=lib.items.First(x=>x.loader=="vanilla"&&x.game==game);
+       Check(File.Exists(Path.Combine(Folder(vanillaTest),".prepared.json")),"offline");
+       foreach(var name in new[]{"fabric","neoforge","forge","java25"}){
+          if(Environment.GetCommandLineArgs().Any(x=>x.StartsWith("--only-"))&&!Environment.GetCommandLineArgs().Contains("--only-"+name))continue;
+          try{
+             if(name=="java25"){
+                Ok("install Java 25");await CheckJava(vanillaTest,25,default);Ok("Java 25 verified");continue;
+             }
+             var b=lib.items.First(x=>x.loader==name&&x.game==game&&x.name==name);
+             foreach(var sub in new[]{"libraries","assets","versions"}){
+               var to=Path.Combine(Folder(b),sub);
+               if(!Directory.Exists(to))await CopyTree(Path.Combine(Folder(vanillaTest),sub),to);
+             }
+             Ok("install "+b.loader+" "+b.build);
+             await Game(b,false,"");Check(File.Exists(Path.Combine(Folder(b),".prepared.json")));
+             Ok(b.loader+" installed");
+          }catch(Exception e){Ok(name+" failed "+Clean(e.ToString()));Environment.ExitCode=1;}
+       }
+       return;
+    }
     if(Environment.GetCommandLineArgs().Contains("--packs")){
        var missing=new Job(Guid.NewGuid().ToString("N"),"interrupted","running");
        var before=Jobs;

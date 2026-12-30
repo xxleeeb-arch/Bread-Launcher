@@ -121,7 +121,7 @@ partial class Bread:Form {
          JsonNode q;
          try{q=JsonNode.Parse(e.WebMessageAsJson);if(q is not JsonObject)return;}catch{return;}
          var seq=q.S("seq");var op=q.S("op");
-         bool exclusive=op is "change" or "backup" or "restore" or "play" or "install" or "content" or "import" or "toggle" or "location" or "java" or "login" or "export";
+         bool exclusive=op is "change" or "backup" or "restore" or "play" or "install" or "content" or "import" or "toggle" or "location" or "java" or "login" or "logout" or "client" or "profile" or "skin" or "cape" or "update" or "export";
          if(op=="install"&&busy&&lib.items.Any(b=>b.id==lib.selected)){
            if(running!=Current.id)SetJob(Current,"waiting");
            Send(new{seq,value=State()});return;
@@ -141,13 +141,14 @@ partial class Bread:Form {
     OperationCanceledException=>"cancelled",HttpRequestException h=>"http "+h.StatusCode,
     IOException=>"io",UnauthorizedAccessException=>"denied",_=>e.GetType().Name};
  void Send(object msg){if(!IsDisposed&&web.CoreWebView2?.Source==Origin+"index.html")web.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(msg));}
- object State()=>new{lib,settings,swamp=File.Exists(Path.Combine(Bin,"web","swamp.jpg")),limit=Limit,path=Data,accounts=Profiles(),client=Client!=null,discord=DiscordId!=null,cf=Curse!=null,
+ object State()=>new{lib,settings,swamp=File.Exists(Path.Combine(Bin,"web","swamp.jpg")),limit=Limit,path=Data,accounts=Profiles(),client=Client!=null,clientId=Client,managedClient=ConfiguredClient!=null,discord=DiscordId!=null,cf=Curse!=null,
     friends=Read("friends.json",new JsonArray()),servers=Read("servers.json",new JsonArray()),queue=Jobs,version=Application.ProductVersion.Split('+')[0]};
  async Task<object> Dispatch(string op,JsonNode q){
     var value=q.S("value");
     switch(op){
       case "state":return State();
       case "dirty":dirty=q["value"].GetValue<bool>();break;
+      case "client":SetClient(value.Trim());break;
       case "settings":
         var s=q["value"].AsObject();Check(s.ToJsonString().Length<50000);
         s["schema"]=1;Save("settings.json",s);settings=s;Presence(null);break;

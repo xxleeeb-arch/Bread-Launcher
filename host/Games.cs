@@ -10,6 +10,9 @@ partial class Bread {
      Directory.CreateDirectory(dst);
      if(!Directory.Exists(src))return;
      var opts=new EnumerationOptions{RecurseSubdirectories=true,AttributesToSkip=FileAttributes.ReparsePoint,IgnoreInaccessible=false};
+     foreach(var dir in Directory.EnumerateDirectories(src,"*",opts)){
+       Directory.CreateDirectory(Path.Combine(dst,Path.GetRelativePath(src,dir)));
+     }
      foreach(var file in Directory.EnumerateFiles(src,"*",opts)){
        var target=Path.Combine(dst,Path.GetRelativePath(src,file));
        Directory.CreateDirectory(Path.GetDirectoryName(target));File.Copy(file,target);
@@ -182,7 +185,7 @@ partial class Bread {
          await Download(url,jar,(await Http.GetStringAsync(url+".sha1",ct)).Trim().Split(' ')[0],ct);
          if(!File.Exists(Path.Combine(dir,"launcher_profiles.json")))File.WriteAllText(Path.Combine(dir,"launcher_profiles.json"),"{\"profiles\":{}}");
          var start=new ProcessStartInfo(java){UseShellExecute=false,CreateNoWindow=true,WorkingDirectory=dir};
-         foreach(var arg in new[]{"-jar",jar,"--installClient",dir})start.ArgumentList.Add(arg);
+         foreach(var arg in new[]{"-Djava.awt.headless=true","-jar",jar,"--installClient",dir})start.ArgumentList.Add(arg);
          start.Environment.Remove("BREAD_CURSEFORGE_KEY");
          using var proc=Process.Start(start);using var reg=ct.Register(()=>{if(!proc.HasExited)proc.Kill(true);});await proc.WaitForExitAsync(ct);
          Check(proc.ExitCode==0,"loader");

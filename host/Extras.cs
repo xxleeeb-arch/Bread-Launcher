@@ -88,15 +88,24 @@ partial class Bread {
         return new{files,body};
       }
       case "store":{
-        var bed=value=="bedrock";var start=Path.Combine(Environment.SystemDirectory,"WindowsPowerShell","v1.0","powershell.exe");
+        Check(value is "bedrock" or "dungeons" or "launcher","action");
+        var bed=value=="bedrock";var launcher=value=="launcher";var start=Path.Combine(Environment.SystemDirectory,"WindowsPowerShell","v1.0","powershell.exe");
         var ps=new ProcessStartInfo(start){UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true};
         ps.ArgumentList.Add("-NoProfile");ps.ArgumentList.Add("-Command");ps.ArgumentList.Add("Get-StartApps | Select-Object -ExpandProperty AppID");
         using var child=Process.Start(ps);var apps=(await child.StandardOutput.ReadToEndAsync()).Split('\n').Select(x=>x.Trim());
-        var id=apps.FirstOrDefault(x=>Regex.IsMatch(x,bed?@"^Microsoft\.Minecraft(UWP|Windows)_8wekyb3d8bbwe![\w.]+$":@"^Microsoft\.Lovika_8wekyb3d8bbwe![\w.]+$"));
+        var pattern=value switch{
+          "launcher"=>@"^Microsoft\.4297127D64EC6_8wekyb3d8bbwe![\w.]+$",
+          "bedrock"=>@"^Microsoft\.Minecraft(UWP|Windows)_8wekyb3d8bbwe![\w.]+$",
+          _=>@"^Microsoft\.Lovika_8wekyb3d8bbwe![\w.]+$"};
+        var id=apps.FirstOrDefault(x=>Regex.IsMatch(x,pattern,RegexOptions.IgnoreCase));
+        var legacy=launcher&&id==null?new[]{Environment.SpecialFolder.ProgramFiles,Environment.SpecialFolder.ProgramFilesX86}
+          .Select(f=>Path.Combine(Environment.GetFolderPath(f),"Minecraft Launcher","MinecraftLauncher.exe"))
+          .FirstOrDefault(File.Exists):null;
         if(q.S("open")=="true"){
-           if(id!=null)Process.Start("explorer.exe",@"shell:AppsFolder\"+id);
-           else Open(bed?"https://www.minecraft.net/store/minecraft-java-bedrock-edition-pc":"https://www.minecraft.net/store/minecraft-dungeons");
-        }return id!=null;
+           if(id!=null)Process.Start(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),"explorer.exe"),@"shell:AppsFolder\"+id);
+           else if(legacy!=null)Process.Start(new ProcessStartInfo(legacy){UseShellExecute=false,WorkingDirectory=Path.GetDirectoryName(legacy)});
+           else Open(launcher?"https://www.minecraft.net/download":bed?"https://www.minecraft.net/store/minecraft-java-bedrock-edition-pc":"https://www.minecraft.net/store/minecraft-dungeons");
+        }return id!=null||legacy!=null;
       }
       case "cache":if(Directory.Exists(FileAt("cache")))foreach(var file in Directory.GetFiles(FileAt("cache")))File.Delete(file);return null;
       case "updates":case "update":return await UpdateCheck(op=="update");

@@ -3,7 +3,14 @@ using Microsoft.Identity.Client;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 partial class Bread {
- static string Client=>Guid.TryParse(Environment.GetEnvironmentVariable("BREAD_CLIENT_ID"),out var id)?id.ToString():null;
+ static string ConfiguredClient=>Guid.TryParse(Environment.GetEnvironmentVariable("BREAD_CLIENT_ID"),out var id)&&id!=Guid.Empty?id.ToString():null;
+ string Client=>ConfiguredClient??(Guid.TryParse(Read("client.json",""),out var id)&&id!=Guid.Empty?id.ToString():null);
+ void SetClient(string input){
+    Check(ConfiguredClient==null&&Tickets().Count==0,"signedIn");
+    if(input.Length==0){Save("client.json","");return;}
+    Check(Guid.TryParseExact(input,"D",out var id)&&id!=Guid.Empty,"clientId");
+    Save("client.json",id.ToString());
+ }
  static string DiscordId=>Environment.GetEnvironmentVariable("BREAD_DISCORD_ID");
  const string Mc="https://api.minecraftservices.com/";
  const string ProfileUrl=Mc+"minecraft/profile";
