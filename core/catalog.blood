@@ -1,0 +1,110 @@
+namespace bread
+
+// Only permit candidates compatible with the selected client, not server-only entries.
+@derive(std.Json)
+priv struct FileVersion {
+    id: str, games: Vec<str>, loaders: Vec<str>
+}
+@derive(std.Json)
+priv struct MatchRequest {
+    game: str, loader: str, kind: str, versions: Vec<FileVersion>
+}
+
+priv fn matching(input: MatchRequest) -> Vec<str> {
+    let ids: Vec<str> = []
+    for v in input.versions {
+        if !v.games.contains(input.game) { continue }
+        if input.kind == "mod" && !v.loaders.contains(input.loader) { continue }
+        if input.kind == "modpack" && !v.loaders.contains(input.loader) { continue }
+        ids.push(v.id.clone())
+    }
+    ids
+}
+
+@derive(std.Json)
+priv struct Relation { project: str, version: str, kind: str }
+@derive(std.Json)
+priv struct Dependencies {
+    relations: Vec<Relation>, optional: Vec<str>
+}
+@derive(std.Json)
+priv struct Resolution {
+    install: Vec<Relation>, blocked: Vec<str>, missing: bool
+}
+
+priv fn resolve(deps: Dependencies) -> Resolution {
+    let install: Vec<Relation> = []
+    let blocked: Vec<str> = []
+    let missing = false
+    for relation in deps.relations {
+        if relation.kind == "incompatible" {
+            if !relation.project.is_empty() { blocked.push(relation.project.clone()) }
+            else { missing = true }
+            continue
+        }
+        let chosen = relation.kind == "optional" && deps.optional.contains(relation.project)
+        if relation.kind == "required" || chosen {
+            if relation.project.is_empty() && relation.version.is_empty() { missing = true }
+            else { install.push(relation.clone()) }
+        }
+    }
+    Resolution { install, blocked, missing }
+}
+
+@derive(std.Json)
+priv struct Dependency { key: str, value: str }
+
+priv fn pack_profile(deps: Vec<Dependency>) -> str {
+    let game = ""
+    let loader = "vanilla"
+    let version = ""
+    for entry in deps {
+        if !valid_part(entry.value) { return "build" }
+        if entry.key == "minecraft" {
+            if !game.is_empty() { return "game" }
+            game = entry.value.clone()
+            continue
+        }
+        if loader != "vanilla" { return "loader" }
+        loader = match entry.key {
+            "forge" => { "forge" }
+            "fabric-loader" => { "fabric" }
+            "neoforge" => { "neoforge" }
+            _ => { return "loader" }
+        }
+        version = entry.value.clone()
+    }
+    if game.is_empty() { return "game" }
+    let build = if loader == "forge" { "$game-$version" } else { version.clone() }
+    std.json.encode<Vec<str>>([game, loader, build])
+}
+
+test "loader and game must both match a mod" {
+    let input = MatchRequest { game: "1.21.1", loader: "fabric", kind: "mod", versions: [
+        FileVersion { id: "a", games: ["1.21.1"], loaders: ["forge"] },
+        FileVersion { id: "b", games: ["1.21"], loaders: ["fabric"] },
+        FileVersion { id: "c", games: ["1.21.1"], loaders: ["fabric"] }
+    ] }
+    let result = matching(input)
+    assert result.len() == 1 && result[0] == "c"
+}
+test "required, opt-in and blocked dependencies have distinct outcomes" {
+    let deps = Dependencies { optional: ["b"], relations: [
+        Relation { project: "a", version: "", kind: "required" },
+        Relation { project: "b", version: "", kind: "optional" },
+        Relation { project: "c", version: "", kind: "optional" },
+        Relation { project: "d", version: "", kind: "incompatible" }
+    ] }
+    let result = resolve(deps)
+    assert result.install.len() == 2
+    assert result.blocked.len() == 1 && result.blocked[0] == "d"
+    assert !result.missing
+}
+test "reject two loader requirements before unpacking" {
+    let deps: Vec<Dependency> = [
+        Dependency { key: "minecraft", value: "1.21" },
+        Dependency { key: "fabric-loader", value: "0.15" },
+        Dependency { key: "forge", value: "52.0" }
+    ]
+    assert pack_profile(deps) == "loader"
+}

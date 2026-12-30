@@ -9,7 +9,7 @@ export function editor({main,el,row,bar,stack,card,grid,btn,input,select,check,l
  let dirty=false,tool=0,mirror=false,lines=true,show=true,part="all",outer=false,painting=false,previous=null,undo=[],redo=[],last="",loading=false,dead=false
  let color=input("#ec983b","color"),alpha=input(255,"range"),scale=input(100,"range"),model=select([["default","Classic"],["slim","Slim"]],"default",()=>{change();render()}),title=input("","text","Название|Name"),shelf=row()
  scale.min=70;scale.max=450;scale.oninput=()=>display.style.width=scale.value+"%"
- alpha.min=0;alpha.max=255;alpha.disabled=true
+ alpha.min=0;alpha.max=255;alpha.value=255;alpha.disabled=true
  let cape="",raw="",rawPixels="",parts=["head","body","rightArm","leftArm","rightLeg","leftLeg"],names=["Голова|Head","Корпус|Body","Правая рука|Right arm","Левая рука|Left arm","Правая нога|Right leg","Левая нога|Left leg"],hidden=new Set()
  const rects=[[[0,0],[32,0]],[[16,16],[16,32]],[[40,16],[40,32]],[[32,48],[48,48]],[[0,16],[0,32]],[[16,48],[0,48]]]
  function hit(x,y,layer=outer){

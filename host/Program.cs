@@ -14,7 +14,7 @@ record Build(string id,string name,string game,string loader,string build,int ra
 record Library(Build[] items,string selected);
 static class Store {
  public static readonly string Bin=AppContext.BaseDirectory;
- public static readonly string Root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),Environment.GetCommandLineArgs().Contains("--integration")?Path.Combine(Environment.CurrentDirectory,"integration-data"):Environment.GetCommandLineArgs().Contains("--smoke")?"BreadLauncher-Smoke":"BreadLauncher");
+ public static readonly string Root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),Environment.GetCommandLineArgs().Contains("--packs")?Path.Combine(Environment.CurrentDirectory,"pack-data"):Environment.GetCommandLineArgs().Contains("--integration")?Path.Combine(Environment.CurrentDirectory,"integration-data"):Environment.GetCommandLineArgs().Contains("--smoke")?"BreadLauncher-Smoke":"BreadLauncher");
  public static readonly HttpClient Http=new(){Timeout=TimeSpan.FromSeconds(90)};
  static Store(){Http.DefaultRequestHeaders.UserAgent.ParseAdd("BreadLauncher/0.1.0 (+https://github.com/xxleeeb-arch/Bread-Launcher)");}
  public static string FileAt(string file)=>Path.Combine(Root,file);
@@ -88,7 +88,7 @@ partial class Bread:Form {
     ApplicationConfiguration.Initialize();
     Directory.CreateDirectory(Root);
     if(args.Contains("--verify")){Checks.Run().GetAwaiter().GetResult();return;}
-    using var mutex=new Mutex(true,@"Local\BreadLauncher-"+(args.Contains("--smoke")?"Smoke":args.Contains("--integration")?"Integration":"Desktop"),out bool first);
+    using var mutex=new Mutex(true,@"Local\BreadLauncher-"+(args.Contains("--smoke")?"Smoke":args.Contains("--packs")?"PackTests":args.Contains("--integration")?"Integration":"Desktop"),out bool first);
     if(!first)return;
     if(args.Contains("--integration")){
        var form=new Bread();form.Shown+=async(_,_)=>{try{await form.Integration();}catch(Exception e){File.AppendAllText("integration.log",e.ToString());Environment.ExitCode=1;}finally{form.Close();}};
@@ -122,11 +122,15 @@ partial class Bread:Form {
          try{q=JsonNode.Parse(e.WebMessageAsJson);if(q is not JsonObject)return;}catch{return;}
          var seq=q.S("seq");var op=q.S("op");
          bool exclusive=op is "change" or "backup" or "restore" or "play" or "install" or "content" or "import" or "toggle" or "location" or "java" or "login" or "export";
+         if(op=="install"&&busy&&lib.items.Any(b=>b.id==lib.selected)){
+           if(running!=Current.id)SetJob(Current,"waiting");
+           Send(new{seq,value=State()});return;
+         }
          if(exclusive&&busy){Send(new{seq,error="busy"});return;}
          if(exclusive)busy=true;
          try{var value=await Dispatch(op,q);Send(new{seq,value});}
          catch(Exception ex){Send(new{seq,error=Error(ex)});}
-         finally{if(exclusive)busy=false;}
+         finally{if(exclusive){busy=false;_ = Pump();}}
        };
        w.Navigate(Origin+"index.html");
       }catch(Exception e){MessageBox.Show(e.Message,Text);Close();}
@@ -167,6 +171,11 @@ partial class Bread:Form {
       case "java":return await Java(int.Parse(value),true,default);
       case "javaFile":return DialogFile("Java|java.exe;javaw.exe");
       case "queue":QueueControl(value,q.S("id"));break;
+      case "enqueue":{
+         var b=lib.items.Single(x=>x.id==q.S("id"));
+         if(b.id!=running)SetJob(b,"waiting");
+         _=Pump();break;
+      }
       case "search":case "files":case "content":case "mods":case "toggle":case "preview":case "import":case "export":return await Catalog(op,q);
       case "login":case "logout":case "profile":case "skin":case "cape":case "texture":return await Account(op,q);
       case "news":case "article":case "ping":case "logs":case "report":case "store":case "wall":case "workshop":case "png":case "font":case "cache":case "updates":case "update":return await Extras(op,q);

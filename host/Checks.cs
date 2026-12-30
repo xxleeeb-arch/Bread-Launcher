@@ -33,11 +33,63 @@ partial class Bread {
        foreach(var route in new[]{10,3,1,2,7,0}){
          await Js($"document.querySelector('[data-route=\"{route}\"]').click()");
          if(route==3)await Task.Delay(1300);
+         if(route==10){
+           await Js("let theme=document.querySelectorAll('main select')[1];theme.value='light';theme.dispatchEvent(new Event('change'));document.querySelector('main input[type=checkbox]').click()");
+           await Capture("light");
+           report.Add("light + solid "+await Js("document.body.className"));
+           await Js("theme.value='dark';theme.dispatchEvent(new Event('change'));document.querySelector('main input[type=checkbox]').click()");
+           await Task.Delay(350);
+         }
          await Capture("page"+route);
          if(route==3){
            report.Add(await Js("JSON.stringify([...document.querySelectorAll('canvas')].map(c=>[c.width,c.height]))"));
            await Js("document.querySelector('.viewer')?.parentElement.querySelectorAll('select')[1] && (()=>{let s=document.querySelector('.viewer').parentElement.querySelectorAll('select')[1];s.value='2';s.dispatchEvent(new Event('change'))})()");
            await Capture("walking");
+           await Js("""
+           (async()=>{
+              const canv=document.querySelector(".board canvas"),view=document.querySelector(".viewer")
+              const b=document.querySelector(".tools").querySelectorAll("button")
+              const pick=(s,v)=>{s.value=v;s.dispatchEvent(new Event('change'))}
+              const button=n=>[...document.querySelectorAll("main button")].find(b=>b.innerText.includes(n))
+              const sleep=()=>new Promise(r=>setTimeout(r,140))
+              const test=(cond,key)=>{if(!cond)throw Error(key)}
+              const send=window.chrome.webview.postMessage.bind(window.chrome.webview)
+              let png
+              window.chrome.webview.postMessage=m=>{
+                if(m.op==='png'){png=m.value;window.chrome.webview.dispatchEvent(new MessageEvent('message',{data:{seq:m.seq,value:true}}));return}
+                send(m)
+              }
+              async function imp(url){
+                const click=HTMLInputElement.prototype.click
+                const data=new DataTransfer()
+                data.items.add(new File([await (await fetch(url)).blob()],'test.png',{type:'image/png'}))
+                HTMLInputElement.prototype.click=function(){this.files=data.files;this.onchange()}
+                button('Импорт').click();HTMLInputElement.prototype.click=click;await sleep()
+              }
+              const src=document.createElement('canvas');src.width=64;src.height=32;src.getContext('2d').fillRect(8,8,2,2)
+              const read=async()=>{button('Экспорт').click();await sleep();return png}
+              const url=src.toDataURL();await imp(url);test(await read()===url,'legacy')
+              const selectors=document.querySelectorAll('.editor select')
+              pick(selectors[2],'slim')
+              const rect=canv.getBoundingClientRect()
+              const point=(x,y)=>{const a={clientX:rect.left+(x+.5)*rect.width/64,clientY:rect.top+(y+.5)*rect.height/64,pointerId:100}
+                 canv.setPointerCapture=()=>{};canv.onpointerdown(a);canv.onlostpointercapture()}
+              point(10,10);const first=await read();test(first!==url,'paint')
+              b[4].click();await sleep();test(await read()===url,'undo')
+              b[5].click();await sleep();test(await read()===first,'redo')
+              pick(selectors[0],"outer");point(41,9)
+              const final=await read();test(final!==first,'outer')
+              await imp(final);test(await read()===final,'roundtrip')
+              const im=new Image();im.src=final;await im.decode();src.height=64
+              const ctx=src.getContext('2d');ctx.drawImage(im,0,0)
+              test(ctx.getImageData(41,9,1,1).data[3]===255&&ctx.getImageData(40,8,1,1).data[3]===0,'alpha')
+              test(JSON.parse(localStorage.draft).skin===final,'draft')
+              button('Сохранить').click();await sleep();test(JSON.parse(localStorage.library)[0].skin===final,'save')
+              window.skinTest='passed'
+           })().catch(e=>window.skinTest=String(e))
+           """.Replace("await (await fetch(url)).blob()","Uint8Array.from(atob(url.split(',')[1]),c=>c.charCodeAt(0))"));
+           await Task.Delay(3000);report.Add("skins "+await Js("window.skinTest"));
+           await Js("window.confirm=()=>true;localStorage.clear()");
          }
        }
        await Js("window.framesTest=[];requestAnimationFrame(function f(t){framesTest.push(t);if(framesTest.length<121){document.querySelector('.launch')?.classList.toggle('on');requestAnimationFrame(f)}})");
@@ -54,9 +106,19 @@ partial class Bread {
 
 partial class Bread {
  async Task Integration(){
-    void Ok(string name)=>File.AppendAllText("integration.log",DateTime.Now.ToString("T")+" "+name+"\n");
+    void Ok(string name)=>File.AppendAllText(Environment.GetCommandLineArgs().Contains("--packs")?"packs.log":"integration.log",DateTime.Now.ToString("T")+" "+name+"\n");
     settings["parallel"]=8;
     var game="1.21.1";
+    if(Environment.GetCommandLineArgs().Contains("--packs")){
+       var missing=new Job(Guid.NewGuid().ToString("N"),"interrupted","running");
+       var before=Jobs;
+       var entries=before.Append(missing).ToList();
+       Save("queue.json",entries);
+       using var restarted=new Bread();
+       Check(restarted.Jobs.Last().status=="paused");
+       Save("queue.json",before);
+       Ok("interrupted queue restored as paused");
+    }
     foreach(string loader in new[]{"vanilla","forge","neoforge","fabric"}){
        var version=loader=="vanilla"?"":(await Loaders(game,loader)).First();
        var b=new Build("",loader,game,loader,version,2048,1024,640,"","");
@@ -68,11 +130,36 @@ partial class Bread {
     await Backup(Current);
     var test=Path.Combine(Folder(Current),"test.txt");File.WriteAllText(test,"test");await Restore(Current);Check(!File.Exists(test));
     Ok("backup + restore");
+    if(Environment.GetCommandLineArgs().Contains("--packs")){
+       var task=Game(Current,false,"");
+       await Task.Delay(150);
+       QueueControl("paused",Current.id);
+       try{await task;throw new Exception("pause missed");}catch(OperationCanceledException){}
+       Check(Jobs.Any(j=>j.id==Current.id&&j.status=="paused"));
+       QueueControl("cancel",Current.id);
+       Check(!Jobs.Any(j=>j.id==Current.id));Ok("pause and cancel");
+    }
     var q=JsonNode.Parse("""{"value":"fabric-api","source":"mod","type":"mod","sort":"downloads","page":0}""");
     var results=JsonSerializer.SerializeToNode(await Catalog("search",q));Check(results.AsArray().Count>0);
     q["value"]="P7dR8mSH";q["project"]="P7dR8mSH";
     var files=JsonSerializer.SerializeToNode(await Catalog("files",q));q["value"]=files["files"][0].S("id");
     await Catalog("content",q);Ok("Modrinth "+q.S("value"));
+    var fabric=Current;
+    var exportPath=FileAt("export.mrpack");
+    var index=JsonNode.Parse(File.ReadAllText(Path.Combine(Folder(fabric),".bread-content.json"))).AsObject();
+    await ExportPack(fabric,index,exportPath);
+    using(var z=ZipFile.Open(exportPath,ZipArchiveMode.Update)){
+       Check(z.Entries.Count==1);
+       using var stream=z.CreateEntry("overrides/config/bread-test.txt").Open();stream.Write("test"u8);
+    }
+    await Preview(exportPath);await ImportPack();
+    Check(Current.loader=="fabric"&&Current.build==fabric.build&&Directory.GetFiles(Path.Combine(Folder(Current),"mods"),"*.jar").Length==1);
+    Check(File.ReadAllText(Path.Combine(Folder(Current),"config","bread-test.txt"))=="test");
+    Ok("mrpack export/preview/reimport + overrides");
+    using(var z=ZipFile.Open(exportPath,ZipArchiveMode.Update)){z.CreateEntry("overrides/../../evil.txt");}
+    try{await Preview(exportPath);throw new Exception("accepted traversal");}catch(InvalidDataException){}
+    Check(!File.Exists(FileAt("evil.txt")));Ok("unsafe archive refused");
+    if(Environment.GetCommandLineArgs().Contains("--packs"))return;
     var vanilla=lib.items.First(x=>x.loader=="vanilla");Commit(await Mutate("select",vanilla));
     Ok("install "+game);await Game(vanilla,false,"");Ok("vanilla installed");
  }

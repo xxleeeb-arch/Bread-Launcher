@@ -93,7 +93,7 @@ partial class Bread {
     return m;
  }
  record Job(string id,string name,string status);
- List<Job> Jobs=Read("queue.json",new List<Job>()).Select(j=>j with{status=j.status=="running"?"paused":j.status}).ToList();
+ List<Job> Jobs=Read("queue.json",new List<Job>()).Select(j=>j with{status=j.status is "running" or "waiting"?"paused":j.status}).ToList();
  CancellationTokenSource active;
  string running;
  void SetJob(Build b,string status){
@@ -101,14 +101,24 @@ partial class Bread {
    if(status!="cancel")Jobs.Insert(0,new(b.id,b.name,status));
    Save("queue.json",Jobs);Send(new{queue=Jobs});
  }
+ async Task Pump(){
+   if(busy||IsDisposed)return;
+   busy=true;
+   try{
+      while(!IsDisposed&&Jobs.LastOrDefault(j=>j.status=="waiting") is Job job){
+        var b=lib.items.FirstOrDefault(b=>b.id==job.id);
+        if(b==null){Jobs.Remove(job);Save("queue.json",Jobs);continue;}
+        try{await Game(b,false,"");}
+        catch(Exception e){if(Jobs.Any(j=>j.id==b.id&&j.status=="waiting"))SetJob(b,"error");Send(new{message=Error(e)});}
+      }
+   }finally{busy=false;}
+ }
  void QueueControl(string action,string id){
     var b=lib.items.Single(x=>x.id==id);
     if(action is "cancel" or "paused"){
        SetJob(b,action);if(running==id)active?.Cancel();
     }else if(action=="resume"){
-       Check(!busy,"busy");busy=true;
-       async Task Resume(){try{await Game(b,false,"");}catch(Exception e){Send(new{message=Error(e)});}finally{busy=false;}}
-       _=Resume();
+       if(running!=id){SetJob(b,"waiting");_=Pump();}
     }
  }
  async Task<string> Java(int major,bool install,CancellationToken ct){
@@ -120,15 +130,17 @@ partial class Bread {
     var versions=await Get($"https://api.adoptium.net/v3/assets/latest/{major}/hotspot?architecture=x64&image_type=jre&os=windows&vendor=eclipse",ct);
     Check(versions.AsArray().Count>0,"java");
     var pack=versions[0]["binary"]["package"];var url=pack.S("link");Check(url.StartsWith("https://github.com/adoptium/"));
-    var path=dir+"-"+Guid.NewGuid();await Download(url,path+".zip",pack.S("checksum"),ct);
-    await Task.Run(()=>ZipFile.ExtractToDirectory(path+".zip",path),ct);
-    File.Delete(path+".zip");Directory.Move(path,dir);
+    var path=dir+"-"+Guid.NewGuid();var zip=dir+"-"+Key(pack.S("checksum"))+".zip";await Download(url,zip,pack.S("checksum"),ct);
+    await Task.Run(()=>ZipFile.ExtractToDirectory(zip,path),ct);
+    File.Delete(zip);Directory.Move(path,dir);
     return Find()??throw new InvalidDataException("java");
  }
  async Task<string> CheckJava(Build b,int major,CancellationToken ct){
     var java=string.IsNullOrEmpty(b.java)?await Java(major,true,ct):b.java;
     Check(Path.IsPathFullyQualified(java)&&Path.GetFileName(java).ToLowerInvariant() is "java.exe" or "javaw.exe"&&File.Exists(java),"java");
-    using var p=Process.Start(new ProcessStartInfo(java,"-version"){RedirectStandardError=true,UseShellExecute=false,CreateNoWindow=true});
+    var start=new ProcessStartInfo(java,"-version"){RedirectStandardError=true,UseShellExecute=false,CreateNoWindow=true};
+    start.Environment.Remove("BREAD_CURSEFORGE_KEY");
+    using var p=Process.Start(start);
     var output=await p.StandardError.ReadToEndAsync(ct);await p.WaitForExitAsync(ct);
     Check(Regex.IsMatch(output,"version \"(1\\.)?"+major+@"[\.""_-]"),"java");
     return java;
@@ -171,6 +183,7 @@ partial class Bread {
          if(!File.Exists(Path.Combine(dir,"launcher_profiles.json")))File.WriteAllText(Path.Combine(dir,"launcher_profiles.json"),"{\"profiles\":{}}");
          var start=new ProcessStartInfo(java){UseShellExecute=false,CreateNoWindow=true,WorkingDirectory=dir};
          foreach(var arg in new[]{"-jar",jar,"--installClient",dir})start.ArgumentList.Add(arg);
+         start.Environment.Remove("BREAD_CURSEFORGE_KEY");
          using var proc=Process.Start(start);using var reg=ct.Register(()=>{if(!proc.HasExited)proc.Kill(true);});await proc.WaitForExitAsync(ct);
          Check(proc.ExitCode==0,"loader");
          Check(File.Exists(Safe(dir,$"versions/{profile}/{profile}.json")),"loader");
@@ -189,6 +202,7 @@ partial class Bread {
    using var game=await launch.BuildProcessAsync(profile,opts);
    game.StartInfo.UseShellExecute=false;game.StartInfo.RedirectStandardOutput=true;game.StartInfo.RedirectStandardError=true;
    game.StartInfo.CreateNoWindow=true;
+   game.StartInfo.Environment.Remove("BREAD_CURSEFORGE_KEY");
    game.Start();Presence(b);if(settings.S("minimize")=="true")WindowState=FormWindowState.Minimized;
    async Task Drain(StreamReader stream){while(await stream.ReadLineAsync() is string line)Send(new{line=Clean(line.Replace(session.AccessToken,"***"))});}
    try{await Task.WhenAll(Drain(game.StandardOutput),Drain(game.StandardError),game.WaitForExitAsync());Send(new{line="Exit "+game.ExitCode});}
@@ -209,16 +223,38 @@ partial class Bread {
    }
    if(File.Exists(path)&&await Verify(path))return;
    Directory.CreateDirectory(Path.GetDirectoryName(path));var tmp=path+".partial";
+   var marker=tmp+".etag";
+   bool resumable=false;
    try{
-     using var res=await Http.GetAsync(url,HttpCompletionOption.ResponseHeadersRead,ct);res.EnsureSuccessStatusCode();
-     var total=res.Content.Headers.ContentLength??0;
+     using var req=new HttpRequestMessage(HttpMethod.Get,url);
+     long offset=0;
+     if(File.Exists(tmp)&&File.Exists(marker)){
+       var saved=File.ReadAllLines(marker);
+       if(saved.Length==2&&saved[0]==hash&&System.Net.Http.Headers.EntityTagHeaderValue.TryParse(saved[1],out var tag)&&!tag.IsWeak){
+          offset=new FileInfo(tmp).Length;
+          if(offset>0){req.Headers.Range=new System.Net.Http.Headers.RangeHeaderValue(offset,null);req.Headers.IfRange=new System.Net.Http.Headers.RangeConditionHeaderValue(tag);}
+       }
+     }
+     using var res=await Http.SendAsync(req,HttpCompletionOption.ResponseHeadersRead,ct);
+     if(offset>0&&res.StatusCode==System.Net.HttpStatusCode.RequestedRangeNotSatisfiable){
+        File.Delete(marker);File.Delete(tmp);await Download(url,path,hash,ct);return;
+     }
+     res.EnsureSuccessStatusCode();
+     if(res.StatusCode==System.Net.HttpStatusCode.PartialContent){
+        Check(offset>0&&res.Content.Headers.ContentRange?.From==offset&&res.Headers.ETag?.Tag==req.Headers.IfRange.EntityTag.Tag&&res.Headers.ETag?.IsWeak==false,"hash");
+     }else offset=0;
+     var total=res.Content.Headers.ContentRange?.Length??res.Content.Headers.ContentLength??0;
+     if(res.Headers.ETag is {IsWeak:false} etag&&(offset>0||res.Headers.AcceptRanges.Contains("bytes"))){
+       File.WriteAllLines(marker,[hash,etag.ToString()]);resumable=true;
+     }
      Check(total<new DriveInfo(Path.GetPathRoot(path)).AvailableFreeSpace,"space");
      var sw=Stopwatch.StartNew();
-     await using(var dst=File.Create(tmp)){
+     await using(var dst=new FileStream(tmp,offset>0?FileMode.Append:FileMode.Create,FileAccess.Write,FileShare.None)){
        await using var src=await res.Content.ReadAsStreamAsync(ct);var buf=new byte[131072];int count;
        while((count=await src.ReadAsync(buf,ct))>0){await dst.WriteAsync(buf.AsMemory(0,count),ct);Progress(dst.Length,total,sw.ElapsedMilliseconds);}
      }
+     resumable=false;
      Check(await Verify(tmp),"hash");File.Move(tmp,path,true);
-   }finally{File.Delete(tmp);}
+   }finally{if(!resumable){File.Delete(tmp);File.Delete(marker);}}
  }
 }

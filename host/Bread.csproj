@@ -16,6 +16,7 @@
     <PackageReference Include="CmlLib.Core" Version="4.1.0"/>
     <PackageReference Include="Microsoft.Identity.Client" Version="4.94.0"/>
     <PackageReference Include="DiscordRichPresence" Version="1.6.1.70"/>
+    <Content Include="../notices/*" Link="notices/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
     <Content Include="../web/*" Link="web/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
     <Content Include="../out/bread-core.exe" Link="bread-core.exe" CopyToOutputDirectory="PreserveNewest"/>
   </ItemGroup>

@@ -72,3 +72,10 @@ progress{width:100%;accent-color:var(--gold)}
 @media(max-height:680px){aside{gap:1px;padding-top:10px}.brand{margin-bottom:8px}aside button{padding-block:7px}}
 @media(max-width:980px){:root{--rail:76px}aside button{justify-content:center}aside button span,.brand b{display:none}.brand{margin-inline:0}.playbar{gap:8px}.playbar .launch{padding:16px}}
 @media(max-width:680px){.editor{grid-template-columns:1fr}.playbar,.top{flex-wrap:wrap}.hero h1{font-size:36px}.playbar .grow{min-width:135px}.playbar .launch{flex:1}main{padding:12px}}
+.glass:not(.low) .playbar{backdrop-filter:url(#refract) blur(calc(var(--blur) * .55)) saturate(1.3);border-top-color:#fff5}
+.row>input[type=checkbox]{flex:none;min-width:19px}
+button[aria-busy=true]{cursor:progress}
+button[aria-busy=true]::after{content:"";position:absolute;inset:auto 0 0;height:3px;background:currentColor;animation:wait 1.4s ease-in-out infinite}
+@keyframes wait{0%{transform:translateX(-96%)}50%{transform:translateX(-5%)}100%{transform:translateX(100%)}}
+@media(max-height:500px){aside{gap:0}aside button{padding-block:6px}.brand{margin-bottom:3px}}
+@media(max-width:980px){aside button{padding-inline:0}}

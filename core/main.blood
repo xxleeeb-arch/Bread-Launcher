@@ -115,6 +115,9 @@ pub fn main() fails { std.sys.IoError, std.Malformed, std.json.Bad } {
         if a.len() != 2 { return }
         let data = std.sys.Stdio.read_all_bytes(16777216)?.to_str()?
         let out = match a[0] {
+            "match" => { std.json.encode(matching(std.json.decode<MatchRequest>(data)?)) }
+            "resolve" => { std.json.encode(resolve(std.json.decode<Dependencies>(data)?)) }
+            "pack" => { pack_profile(std.json.decode<Vec<Dependency>>(data)?) }
             "change" => { update(std.json.decode<Change>(data)?) }
             "neo" => { loaders(a[1], std.json.decode<Vec<str>>(data)?) }
             "plan" => { plan(std.json.decode<Instance>(data)?, std.num.parse_u64(a[1]) ?? 0) }

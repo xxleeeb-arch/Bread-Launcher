@@ -41,12 +41,25 @@ async function save(){await call("settings",opts);apply()}
 function motion(){let stop=hidden||document.hidden||route!==0;let video=$("video");if(stop)video.pause();else if(video.src)video.play().catch(()=>{});document.body.classList.toggle("still",opts.motion==="off"||hidden||document.hidden);document.dispatchEvent(new CustomEvent("breadvisibility",{detail:hidden||document.hidden}))}
 document.addEventListener("visibilitychange",motion)
 document.addEventListener("keydown",e=>{if(e.repeat&&["Enter"," "].includes(e.key)&&e.target.closest("button"))e.preventDefault()})
-document.addEventListener("pointermove",e=>{if(!opts.glass||opts.low)return;let a=e.target.closest("button");if(a){let r=a.getBoundingClientRect();a.style.setProperty("--x",e.clientX-r.left+"px");a.style.setProperty("--y",e.clientY-r.top+"px")}})
+document.addEventListener("pointermove",e=>{if(opts.glass===false||opts.low)return;let a=e.target.closest("button");if(a){let r=a.getBoundingClientRect();a.style.setProperty("--x",e.clientX-r.left+"px");a.style.setProperty("--y",e.clientY-r.top+"px")}})
+function lens(){
+ const c=document.createElement("canvas");c.width=512;c.height=100
+ const g=c.getContext("2d"),buf=g.createImageData(512,100)
+ for(let y=0;y<100;y++)for(let x=0;x<512;x++){
+   const k=(y*512+x)*4
+   const warp=(p,size)=>Math.round(128+118*(Math.exp(-p/4)-Math.exp(-(size-1-p)/4)))
+   buf.data.set([warp(x,512),warp(y,100),128,255],k)
+ }
+ g.putImageData(buf,0,0);$("#lens").setAttribute("href",c.toDataURL())
+}
+lens()
 function apply(){
  const b=document.body,light=opts.theme==="light"||opts.theme==="system"&&matchMedia("(prefers-color-scheme:light)").matches
  document.documentElement.lang=opts.lang||"ru"
  b.classList.toggle("light",!!light);b.classList.toggle("glass",opts.glass!==false);b.classList.toggle("reduce",opts.motion==="reduce")
  const prop=(k,v)=>b.style.setProperty("--"+k,v),g=Number(opts.strength??65)
+ b.classList.toggle("low",!!opts.low)
+ $("#bend").setAttribute("scale",g*.38)
  prop("gold",opts.color||"#ffb74b");prop("ink",parseInt((opts.color||"#ffb74b").slice(3,5),16)<105?"#fff":"#301c0e")
  prop("opacity",(98-g*.36)+"%");prop("blur",(opts.low?0:g*.3)+"px");prop("dim",(opts.dim??8)/100)
  const w=$("#wall"),v=$("video")
@@ -74,7 +87,7 @@ async function go(n){
  try{await [home,builds,catalog,skins,()=>contacts(true),()=>contacts(false),news,downloads,accounts,logs,settings][n]()}
  catch(e){if(id===tick){fail(e);main.append(card(txt(t(errors[e]||"Данные недоступны|Data unavailable")),btn("Повторить|Retry",()=>go(n),RefreshCw)))}}
 }
-const summary=()=>t("Загрузки|Downloads")+" · "+state.queue.filter(j=>["running","paused"].includes(j.status)).length
+const summary=()=>t("Загрузки|Downloads")+" · "+state.queue.filter(j=>["running","paused","waiting"].includes(j.status)).length
 function picker(){
  let a=select(state.lib.items.map(b=>[b.id,b.name]),state.lib.selected,async id=>{set(await call("change","select",{id}));go(route)})
  a.setAttribute("aria-label",t("Сборка|Instance"));return a
@@ -84,15 +97,35 @@ function home(){
  const top=bar(row(queue,btn(t("Друзья|Friends")+" · "+state.friends.length,()=>go(5),Users,"surface")),btn(account?.name||"Войти|Sign in",()=>go(8),UserRound,"surface"));top.className+=" top"
  const article=btn("Новости Minecraft|Minecraft news",()=>go(6),Newspaper)
  let hero=el("section","hero",el("div","tag row",createElement(Wheat),"Bread Launcher"),el("h1","",t("Свежая сборка.|Fresh build."),el("br"),t("Твой Minecraft|Your Minecraft")),article)
- let play=btn(b?"Играть|Play":"Создать сборку|Create instance",()=>b?start(true):go(1),b?Play:Plus,"launch primary")
+ let play=btn(b?"Играть|Play":"Создать сборку|Create instance",async()=>{if(b)return start(true);await go(1);return edit()},b?Play:Plus,"launch primary")
  let barNode=el("section","surface playbar",createElement(Box),el("div","grow",b?picker():h("Java Edition"),small(b?b.game+"   ·   "+b.loader+" "+b.build:t("Выберите версию для игры|Choose a game version"))),btn("Сборки|Instances",()=>go(1),Boxes),play)
  main.replaceChildren(top,hero,barNode)
  call("news").then(rows=>{if(rows[0])article.querySelector("span").textContent=rows[0].title+"   ·   "+rows[0].date.slice(0,10)}).catch(()=>{})
 }
 async function start(play,server=""){
  if(play&&!me()){await go(8);return}
- let task=call(play?"play":"install",server);await go(7)
+ if(!play){set(await call("enqueue","",{id:cur().id}));return go(7)}
+ let task=call("play",server);await go(7)
  try{await task;toast(t("Готово|Done"))}finally{await refresh();if(route===7)downloads()}
+}
+async function modsPage(){
+ let mods=await call("mods")
+ page("Моды|Mods");main.append(btn("Назад|Back",()=>go(1),ArrowLeft))
+ if(!mods.length)main.append(txt(t("Модов пока нет|No mods yet")))
+ for(let {name,project,version} of mods){
+   let controls=row(btn(name.endsWith(".disabled")?"Включить|Enable":"Отключить|Disable",async()=>{await call("toggle",name);await modsPage()}))
+   const detail=stack()
+   if(project&&version)controls.append(btn("Обновить или откатить|Update or roll back",async()=>{
+     const r=await call("files",project,{source:"mod",type:"mod"})
+     const choose=select(r.files.map(x=>[x.id,(x.id===version?"✓ ":"")+x.name]),version)
+     if(!choose.value&&r.files.length)choose.selectedIndex=0
+     detail.replaceChildren(txt(t("Перед заменой будет создана копия. Совместимость с остальными модами не гарантирована.|A backup will be made. Compatibility with other mods is not guaranteed.")),row(choose,btn("Применить|Apply",async()=>{
+       if(!choose.value||choose.value===version)return
+       await call("content",choose.value,{project,source:"mod",type:"mod",optional:[]});await modsPage()
+     },Download,"primary")))
+   },RefreshCw))
+   main.append(card(el("strong","",name),controls,detail))
+ }
 }
 function builds(){
  let b=cur()
@@ -102,7 +135,7 @@ function builds(){
  row(btn("Изменить|Edit",()=>edit(b),SlidersHorizontal),btn("Папка|Folder",()=>call("folder"),Folder),btn("Копия|Duplicate",async()=>{let name=prompt(t("Название копии|Copy name"),b.name+" 2");if(name){set(await call("change","copy",{name}));go(1)}},Copy),
  btn("Экспорт .mrpack|Export .mrpack",async()=>{if(confirm(t("Только проверенные ссылки Modrinth. Без миров, настроек и локальных файлов.|Only verified Modrinth links. No worlds, options or local files.")))await call("export")}),
  btn("Удалить|Delete",async()=>{if(confirm(t("Убрать сборку и её миры в папку trash?|Move this instance and its worlds to trash?"))){set(await call("change","delete",{id:b.id}));go(1)}},Trash2,"danger")),
- row(btn("Резервная копия|Back up",async()=>{await call("backup");toast(t("Копия создана|Backup created"))}),btn("Восстановить|Restore",async()=>{if(confirm(t("Заменить сборку последней копией?|Replace instance with latest backup?"))){set(await call("restore"));go(1)}}),btn("Моды|Mods",async()=>{let mods=await call("mods");page("Моды|Mods");main.append(btn("Назад|Back",()=>go(1),ArrowLeft));if(!mods.length)main.append(txt(t("Модов пока нет|No mods yet")));for(let name of mods)main.append(bar(name,btn(name.endsWith(".disabled")?"Включить|Enable":"Отключить|Disable",async()=>{await call("toggle",name);go(1)}))) }))))
+ row(btn("Резервная копия|Back up",async()=>{await call("backup");toast(t("Копия создана|Backup created"))}),btn("Восстановить|Restore",async()=>{if(confirm(t("Заменить сборку последней копией?|Replace instance with latest backup?"))){set(await call("restore"));go(1)}}),btn("Моды|Mods",modsPage))))
  main.append(grid(...state.lib.items.filter(v=>v!==b).map(v=>btn(v.name+" · "+v.game,async()=>{set(await call("change","select",{id:v.id}));go(1)},Box))))
  }else main.append(txt(t("Создайте первую сборку или импортируйте модпак.|Create your first instance or import a modpack.")))
  for(let id of ["bedrock","dungeons"]){
@@ -200,11 +233,15 @@ async function news(){
 function showProgress(){if(!active||!$("#progress"))return;let p=$("#progress");p.max=Math.max(1,active.total);p.value=active.bytes;$("#speed").textContent=[active.bytes,active.total].map(n=>(n/1048576).toFixed(1)).join(" / ")+" MB · "+(active.speed/1048576).toFixed(2)+" MB/s"}
 function downloads(){
  page(nav[7][0]);let progress=el("progress"),speed=small("");progress.id="progress";speed.id="speed"
+ if(state.lib.items.length){
+  let pick=select(state.lib.items.map(b=>[b.id,b.name]),state.lib.selected)
+  main.append(row(pick,btn("В очередь|Queue install",async()=>{set(await call("enqueue","",{id:pick.value}));downloads()},Plus)))
+ }
  if(!state.queue.length)main.append(txt(t("Очередь пуста|Queue is empty")))
  for(let j of state.queue){
    const run=j.status==="running",control=async action=>{set(await call("queue",action,{id:j.id}));downloads()}
-   main.append(card(bar(h(j.name),t(({running:"Установка|Installing",paused:"На паузе|Paused",done:"Готово|Done",error:"Ошибка|Error"})[j.status])),run&&progress,run&&speed,row(
-   run?btn("Пауза|Pause",()=>control("paused")):j.status!=="done"&&btn("Продолжить|Resume",()=>control("resume")),btn("Убрать|Remove",()=>control("cancel")))))
+   main.append(card(bar(h(j.name),t(({waiting:"Ожидает|Waiting",running:"Установка|Installing",paused:"На паузе|Paused",done:"Готово|Done",error:"Ошибка|Error"})[j.status])),run&&progress,run&&speed,row(
+   run||j.status==="waiting"?btn("Пауза|Pause",()=>control("paused")):j.status!=="done"&&btn("Продолжить|Resume",()=>control("resume")),btn("Убрать|Remove",()=>control("cancel")))))
  }
  showProgress();let a=el("pre","",live.join("\n"));a.id="live";main.append(a)
 }
