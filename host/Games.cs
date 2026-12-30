@@ -146,7 +146,7 @@ partial class Bread {
        var plan=await Core<string[]>("plan",b,v["javaVersion"].S("majorVersion") is {Length:>0} j?j:"8");
        profile=plan[0];java=await CheckJava(b,int.Parse(plan[1]),ct);
        var baseJar=Safe(dir,$"versions/{b.game}/{b.game}.jar");
-       await Download(v["downloads"]["client"].S("url"),baseJar,v["downloads"]["client"].S("sha1"),ct);
+       await Download(v["downloads"]["client"].S("url"),baseJar,v["downloads"]["client"].S("sha1"),ct,(long?)v["downloads"]["client"]["size"]??0);
        if(b.loader=="fabric"){
          var json=await Get($"https://meta.fabricmc.net/v2/versions/loader/{U(b.game)}/{U(b.build)}/profile/json",ct);
          Check(json.S("inheritsFrom")==b.game);profile=Key(json.S("id"));
@@ -189,47 +189,6 @@ partial class Bread {
    lastProgress=Environment.TickCount64;
    Send(new{progress=new{bytes,total,speed=bytes*1000/Math.Max(1,ms)}});
  }
- async Task Download(string url,string path,string hash,CancellationToken ct){
-   Check(new Uri(url).Scheme=="https"&&Regex.IsMatch(hash,"^[0-9a-fA-F]+$")&&hash.Length is 40 or 64 or 128,"hash");
-   async Task<bool> Verify(string file){
-      using var f=File.OpenRead(file);
-      var bytes=hash.Length switch{40=>await SHA1.HashDataAsync(f,ct),64=>await SHA256.HashDataAsync(f,ct),_=>await SHA512.HashDataAsync(f,ct)};
-      return Convert.ToHexString(bytes).Equals(hash,StringComparison.OrdinalIgnoreCase);
-   }
-   if(File.Exists(path)&&await Verify(path))return;
-   Directory.CreateDirectory(Path.GetDirectoryName(path));var tmp=path+".partial";
-   var marker=tmp+".etag";
-   bool resumable=false;
-   try{
-     using var req=new HttpRequestMessage(HttpMethod.Get,url);
-     long offset=0;
-     if(File.Exists(tmp)&&File.Exists(marker)){
-       var saved=File.ReadAllLines(marker);
-       if(saved.Length==2&&saved[0]==hash&&System.Net.Http.Headers.EntityTagHeaderValue.TryParse(saved[1],out var tag)&&!tag.IsWeak){
-          offset=new FileInfo(tmp).Length;
-          if(offset>0){req.Headers.Range=new System.Net.Http.Headers.RangeHeaderValue(offset,null);req.Headers.IfRange=new System.Net.Http.Headers.RangeConditionHeaderValue(tag);}
-       }
-     }
-     using var res=await Http.SendAsync(req,HttpCompletionOption.ResponseHeadersRead,ct);
-     if(offset>0&&res.StatusCode==System.Net.HttpStatusCode.RequestedRangeNotSatisfiable){
-        File.Delete(marker);File.Delete(tmp);await Download(url,path,hash,ct);return;
-     }
-     res.EnsureSuccessStatusCode();
-     if(res.StatusCode==System.Net.HttpStatusCode.PartialContent){
-        Check(offset>0&&res.Content.Headers.ContentRange?.From==offset&&res.Headers.ETag?.Tag==req.Headers.IfRange.EntityTag.Tag&&res.Headers.ETag?.IsWeak==false,"hash");
-     }else offset=0;
-     var total=res.Content.Headers.ContentRange?.Length??res.Content.Headers.ContentLength??0;
-     if(res.Headers.ETag is {IsWeak:false} etag&&(offset>0||res.Headers.AcceptRanges.Contains("bytes"))){
-       File.WriteAllLines(marker,[hash,etag.ToString()]);resumable=true;
-     }
-     Check(total<new DriveInfo(Path.GetPathRoot(path)).AvailableFreeSpace,"space");
-     var sw=Stopwatch.StartNew();
-     await using(var dst=new FileStream(tmp,offset>0?FileMode.Append:FileMode.Create,FileAccess.Write,FileShare.None)){
-       await using var src=await res.Content.ReadAsStreamAsync(ct);var buf=new byte[131072];int count;
-       while((count=await src.ReadAsync(buf,ct))>0){await dst.WriteAsync(buf.AsMemory(0,count),ct);Progress(dst.Length,total,sw.ElapsedMilliseconds);}
-     }
-     resumable=false;
-     Check(await Verify(tmp),"hash");File.Move(tmp,path,true);
-   }finally{if(!resumable){File.Delete(tmp);File.Delete(marker);}}
- }
+ Task Download(string url,string path,string hash,CancellationToken ct,long expectedSize=0)=>
+    Transfers.Fetch(Http,url,path,hash,expectedSize,Progress,ct);
 }

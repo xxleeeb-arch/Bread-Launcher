@@ -32,6 +32,8 @@ jobs:
       - name: Check, compile and package
         shell: pwsh
         run: |
+          dotnet run --project tests/Transfers -c Release
+          if ($LASTEXITCODE -ne 0){throw 'Transfer tests failed'}
           ./build.ps1
           Set-Location "$env:GITHUB_WORKSPACE/out"
           $p=Start-Process ./BreadSetup.exe -ArgumentList '--test' -WindowStyle Hidden -PassThru -Wait
