@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <Version>0.1.0</Version>
+    <Product>Bread Launcher</Product>
+    <ApplicationIcon>../web/bread.ico</ApplicationIcon>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50"/>
+    <PackageReference Include="CmlLib.Core" Version="4.1.0"/>
+    <PackageReference Include="Microsoft.Identity.Client" Version="4.94.0"/>
+    <PackageReference Include="DiscordRichPresence" Version="1.6.1.70"/>
+    <Content Include="../web/*" Link="web/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
+    <Content Include="../out/bread-core.exe" Link="bread-core.exe" CopyToOutputDirectory="PreserveNewest"/>
+  </ItemGroup>
+</Project>

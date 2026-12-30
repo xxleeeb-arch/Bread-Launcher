@@ -1,0 +1,8 @@
+{
+  "dependencies": {
+    "@fontsource-variable/roboto-flex": "6.0.1",
+    "esbuild": "0.28.2",
+    "lucide": "1.97.0",
+    "skinview3d": "3.4.2"
+  }
+}

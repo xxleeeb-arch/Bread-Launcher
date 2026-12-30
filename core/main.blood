@@ -1,0 +1,137 @@
+namespace bread
+
+@derive(std.Json)
+priv struct Instance {
+    id: str, name: str, game: str, loader: str, build: str,
+    ram: u64, width: u64, height: u64, java: str, flags: str
+}
+
+@derive(std.Json)
+priv struct Library { items: Vec<Instance>, selected: str }
+
+@derive(std.Json)
+priv struct Change { action: str, item: Instance, library: Library, available: u64 }
+
+priv fn valid_part(s: str) -> bool {
+    if s.is_empty() || s.len() > 120 || s.contains("..") || s.ends_with(".") { return false }
+    for i in 0..s.len() {
+        let c = s.byte(i)
+        if !(c >= 48 && c <= 57 || c >= 65 && c <= 90 || c >= 97 && c <= 122 ||
+            c == 43 || c == 45 || c == 46 || c == 95 || c == 32) { return false }
+    }
+    true
+}
+
+priv fn validate(v: Instance, available: u64) -> str {
+    if v.id.len() != 32 || !valid_part(v.id) { return "id" }
+    if v.name.trim().is_empty() || v.name.len() > 150 { return "name" }
+    if !valid_part(v.game) { return "game" }
+    if v.loader == "vanilla" {
+        if !v.build.is_empty() { return "build" }
+    } else {
+        if !valid_part(v.build) { return "build" }
+        match v.loader {
+            "forge" => { if !v.build.starts_with("${v.game}-") { return "build" } }
+            "fabric" | "neoforge" => {}
+            _ => { return "loader" }
+        }
+    }
+    if v.ram < 512 || v.ram > available || v.width < 320 || v.width > 8192 ||
+        v.height < 240 || v.height > 8192 { return "memory" }
+    for flag in v.flags.split(" ") {
+        if flag.is_empty() { continue }
+        if !(flag.starts_with("-XX:") || flag.starts_with("-D") || flag.starts_with("-Xss")) ||
+            flag.contains("\"") || flag.contains("\n") || flag.contains("\r") ||
+            flag.contains("\t") || flag.contains("OnError") || flag.contains("OnOutOfMemoryError") { return "flags" }
+    }
+    ""
+}
+
+priv fn update(c: Change) -> str {
+    let v = c.item
+    let list: Vec<Instance> = []
+    let found = false
+    for current in c.library.items {
+        if v.id == current.id {
+            found = true
+            if c.action == "delete" || c.action == "edit" || c.action == "select" { continue }
+        }
+        list.push(current.clone())
+    }
+    if c.action == "delete" {
+        if !found { return "id" }
+        let selected = if c.library.selected != v.id { c.library.selected.clone() }
+            else if list.is_empty() { "" } else { list[0].id.clone() }
+        return std.json.encode(Library { items: list, selected })
+    }
+    if c.action != "create" && c.action != "edit" && c.action != "select" { return "action" }
+    if found == (c.action == "create") { return "id" }
+    let error = validate(v, c.available)
+    if !error.is_empty() { return error }
+    let next: Vec<Instance> = [v.clone()]
+    for row in list { next.push(row.clone()) }
+    std.json.encode(Library { items: next, selected: v.id.clone() })
+}
+
+priv fn neo_prefix(game: str) -> str {
+    let bits = game.split(".")
+    if bits.len() < 2 { return "!" }
+    if bits[0] != "1" {
+        if bits.len() == 2 { return "$game.0." }
+        return "$game."
+    }
+    let patch = if bits.len() == 3 { bits[2].clone() } else { "0" }
+    "${bits[1]}.$patch."
+}
+
+priv fn loaders(game: str, candidates: Vec<str>) -> str {
+    let prefix = neo_prefix(game)
+    let out: Vec<str> = []
+    for version in candidates {
+        if version.starts_with(prefix) && valid_part(version) && !version.contains("snapshot") {
+            out.push(version.clone())
+        }
+    }
+    std.json.encode(out)
+}
+
+priv fn plan(v: Instance, major: u64) -> str {
+    let profile = match v.loader {
+        "fabric" => { "fabric-loader-${v.build}-${v.game}" }
+        "forge" => {
+            let build = v.build.replace("${v.game}-", "")
+            "${v.game}-forge-$build"
+        }
+        "neoforge" => { "neoforge-${v.build}" }
+        _ => { v.game.clone() }
+    }
+    let java = if major == 0 { 8 } else { major }
+    std.json.encode<Vec<str>>([profile, "$java"])
+}
+
+pub fn main() fails { std.sys.IoError, std.Malformed, std.json.Bad } {
+    provide { std.sys.Host } {
+        let a = std.os.args()
+        if a.len() != 2 { return }
+        let data = std.sys.Stdio.read_all_bytes(16777216)?.to_str()?
+        let out = match a[0] {
+            "change" => { update(std.json.decode<Change>(data)?) }
+            "neo" => { loaders(a[1], std.json.decode<Vec<str>>(data)?) }
+            "plan" => { plan(std.json.decode<Instance>(data)?, std.num.parse_u64(a[1]) ?? 0) }
+            _ => { "action" }
+        }
+        std.sys.Stdio.write_out(out)?
+    }
+}
+
+test "loader prefixes do not merge patch releases" {
+    assert neo_prefix("1.21.1") == "21.1."
+    assert neo_prefix("1.21") == "21.0."
+    assert neo_prefix("26.1") == "26.1.0."
+}
+test "reject traversal and drive names" {
+    assert !valid_part("../abc")
+    assert !valid_part("C:abc")
+    assert valid_part("1.21.1-52.0.2")
+}
+
