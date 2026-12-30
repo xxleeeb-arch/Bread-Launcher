@@ -1,6 +1,6 @@
 partial class Bread {
  const string Mod="https://api.modrinth.com/v2/";
- static string Curse=>Environment.GetEnvironmentVariable("BREAD_CURSEFORGE_KEY");
+ static string Curse=>string.IsNullOrWhiteSpace(CurseKey)?null:CurseKey;
  static async Task<JsonNode> CF(string url){
     Check(!string.IsNullOrEmpty(Curse),"key");
     using var req=new HttpRequestMessage(HttpMethod.Get,"https://api.curseforge.com/v1/"+url);

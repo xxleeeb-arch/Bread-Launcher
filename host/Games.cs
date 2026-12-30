@@ -95,35 +95,6 @@ partial class Bread {
     if(b.loader!="vanilla")Check((await Loaders(b.game,b.loader)).Contains(b.build),"build");
     return m;
  }
- record Job(string id,string name,string status);
- List<Job> Jobs=Read("queue.json",new List<Job>()).Select(j=>j with{status=j.status is "running" or "waiting"?"paused":j.status}).ToList();
- CancellationTokenSource active;
- string running;
- void SetJob(Build b,string status){
-   Jobs.RemoveAll(x=>x.id==b.id);
-   if(status!="cancel")Jobs.Insert(0,new(b.id,b.name,status));
-   Save("queue.json",Jobs);Send(new{queue=Jobs});
- }
- async Task Pump(){
-   if(busy||IsDisposed)return;
-   busy=true;
-   try{
-      while(!IsDisposed&&Jobs.LastOrDefault(j=>j.status=="waiting") is Job job){
-        var b=lib.items.FirstOrDefault(b=>b.id==job.id);
-        if(b==null){Jobs.Remove(job);Save("queue.json",Jobs);continue;}
-        try{await Game(b,false,"");}
-        catch(Exception e){if(Jobs.Any(j=>j.id==b.id&&j.status=="waiting"))SetJob(b,"error");Send(new{message=Error(e)});}
-      }
-   }finally{busy=false;}
- }
- void QueueControl(string action,string id){
-    var b=lib.items.Single(x=>x.id==id);
-    if(action is "cancel" or "paused"){
-       SetJob(b,action);if(running==id)active?.Cancel();
-    }else if(action=="resume"){
-       if(running!=id){SetJob(b,"waiting");_=Pump();}
-    }
- }
  async Task<string> Java(int major,bool install,CancellationToken ct){
     Check(major is >=8 and <=30,"java");
     var dir=Path.Combine(Data,"java",major.ToString());
@@ -164,8 +135,9 @@ partial class Bread {
       Check(File.Exists(info),"offline");var r=JsonNode.Parse(File.ReadAllText(info));Check(r.S("game")==b.game&&r.S("loader")==b.loader&&r.S("build")==b.build,"offline");
       profile=r.S("profile");java=r.S("java");Check(File.Exists(java)&&Path.GetFileName(java).ToLowerInvariant() is "java.exe" or "javaw.exe","java");
    }else{
-     active=new();running=b.id;var ct=active.Token;SetJob(b,"running");
+     active=new();running=b.id;var ct=active.Token;
      try{
+       await SetJob(b,"running");ct.ThrowIfCancellationRequested();
        var m=await ValidateBuild(b);
        var meta=Safe(dir,$"versions/{b.game}/{b.game}.json");
        await Download(m.S("url"),meta,m.S("sha1"),ct);
@@ -193,8 +165,8 @@ partial class Bread {
        }
        await Task.Run(async()=>await launch.InstallAsync(profile,ct),ct);
        ct.ThrowIfCancellationRequested();
-       Atomic(info,JsonSerializer.SerializeToUtf8Bytes(new{b.game,b.loader,b.build,profile,java}));SetJob(b,"done");
-     }catch{if(!ct.IsCancellationRequested)SetJob(b,"error");throw;}
+       Atomic(info,JsonSerializer.SerializeToUtf8Bytes(new{b.game,b.loader,b.build,profile,java}));await SetJob(b,"done");
+     }catch{if(!ct.IsCancellationRequested)await SetJob(b,"error");throw;}
      finally{active.Dispose();active=null;running=null;}
    }
    if(!play)return;

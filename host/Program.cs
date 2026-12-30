@@ -16,7 +16,10 @@ static class Store {
  public static readonly string Bin=AppContext.BaseDirectory;
  public static readonly string Root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),Environment.GetCommandLineArgs().Contains("--packs")?Path.Combine(Environment.CurrentDirectory,"pack-data"):Environment.GetCommandLineArgs().Contains("--integration")?Path.Combine(Environment.CurrentDirectory,"integration-data"):Environment.GetCommandLineArgs().Contains("--smoke")?"BreadLauncher-Smoke":"BreadLauncher");
  public static readonly HttpClient Http=new(){Timeout=TimeSpan.FromSeconds(90)};
- static Store(){Http.DefaultRequestHeaders.UserAgent.ParseAdd("BreadLauncher/0.1.0 (+https://github.com/xxleeeb-arch/Bread-Launcher)");}
+ public static readonly string CurseKey=Environment.GetEnvironmentVariable("BREAD_CURSEFORGE_KEY");
+ static Store(){
+    if(CurseKey!=null)Environment.SetEnvironmentVariable("BREAD_CURSEFORGE_KEY",null,EnvironmentVariableTarget.Process);
+    Http.DefaultRequestHeaders.UserAgent.ParseAdd("BreadLauncher/0.1.0 (+https://github.com/xxleeeb-arch/Bread-Launcher)");}
  public static string FileAt(string file)=>Path.Combine(Root,file);
  public static void Check(bool ok,string reason="invalid"){if(!ok) throw new InvalidDataException(reason);}
  public static string Key(string value){Check(Regex.IsMatch(value??"",@"\A[a-zA-Z0-9_+.-]{1,130}\z")&&!value.Contains("..")&&value!=".");return value;}
@@ -63,7 +66,9 @@ static class Store {
  public static string Safe(string folder,string relative){
    Check(relative.Length is >0 and <300&&!relative.Contains('\\')&&!relative.Contains(':')&&!relative.Any(char.IsControl));
    var full=Path.GetFullPath(folder);
+   if(Directory.Exists(full))Check(!File.GetAttributes(full).HasFlag(FileAttributes.ReparsePoint),"path");
    foreach(var part in relative.Split('/')){
+      Check(part is not "." and not ".."&&part.IndexOfAny(Path.GetInvalidFileNameChars())<0,"path");
       Check(part.Length>0&&!part.EndsWith('.')&&!part.EndsWith(' ')&&!Regex.IsMatch(part,@"^(aux|prn|nul|con|com\d|lpt\d)(\.|$)",RegexOptions.IgnoreCase));
       full=Path.Combine(full,part);
       if(Directory.Exists(full)||File.Exists(full))Check(!File.GetAttributes(full).HasFlag(FileAttributes.ReparsePoint));
@@ -77,7 +82,7 @@ partial class Bread:Form {
  const string Origin="https://bread.invalid/";
  readonly WebView2 web=new(){Dock=DockStyle.Fill,CreationProperties=new(){UserDataFolder=FileAt("browser")}};
  Library lib=Read("library.json",new Library([],""));
- JsonObject settings=Read("settings.json",new JsonObject());
+ JsonObject settings=Preferences.Load();
  Build Current=>lib.items.FirstOrDefault(b=>b.id==lib.selected)??throw new InvalidDataException("select");
  string Folder(Build b)=>Path.Combine(Data,"instances",Id(b.id));
  string Data=>Read("location.json",FileAt("games"));
@@ -91,7 +96,7 @@ partial class Bread:Form {
     using var mutex=new Mutex(true,@"Local\BreadLauncher-"+(args.Contains("--smoke")?"Smoke":args.Contains("--packs")?"PackTests":args.Contains("--integration")?"Integration":"Desktop"),out bool first);
     if(!first)return;
     if(args.Contains("--integration")){
-       var form=new Bread();form.Shown+=async(_,_)=>{try{await form.Integration();}catch(Exception e){File.AppendAllText("integration.log",e.ToString());Environment.ExitCode=1;}finally{form.Close();}};
+       var form=new Bread();form.Shown+=async(_,_)=>{try{await form.RecoverJobs();await form.Integration();}catch(Exception e){File.AppendAllText("integration.log",e.ToString());Environment.ExitCode=1;}finally{form.Close();}};
        Application.Run(form);
     }else Application.Run(new Bread());
  }
@@ -108,7 +113,7 @@ partial class Bread:Form {
     if(Environment.GetCommandLineArgs().Contains("--integration"))return;
     Shown+=async (_,_)=>{
       try{
-       await web.EnsureCoreWebView2Async();
+       await Task.WhenAll(RecoverJobs(),web.EnsureCoreWebView2Async());
        var w=web.CoreWebView2;
        w.Settings.AreHostObjectsAllowed=false;w.Settings.AreDevToolsEnabled=false;
        w.Settings.AreDefaultContextMenusEnabled=false;w.Settings.AreBrowserAcceleratorKeysEnabled=false;
@@ -123,7 +128,7 @@ partial class Bread:Form {
          var seq=q.S("seq");var op=q.S("op");
          bool exclusive=op is "change" or "backup" or "restore" or "play" or "install" or "content" or "import" or "toggle" or "location" or "java" or "login" or "logout" or "client" or "profile" or "skin" or "cape" or "update" or "export";
          if(op=="install"&&busy&&lib.items.Any(b=>b.id==lib.selected)){
-           if(running!=Current.id)SetJob(Current,"waiting");
+           if(running!=Current.id)await SetJob(Current,"waiting");
            Send(new{seq,value=State()});return;
          }
          if(exclusive&&busy){Send(new{seq,error="busy"});return;}
@@ -140,7 +145,14 @@ partial class Bread:Form {
     InvalidDataException x when Regex.IsMatch(x.Message,"^[a-zA-Z0-9_]+$")=>x.Message,
     OperationCanceledException=>"cancelled",HttpRequestException h=>"http "+h.StatusCode,
     IOException=>"io",UnauthorizedAccessException=>"denied",_=>e.GetType().Name};
- void Send(object msg){if(!IsDisposed&&web.CoreWebView2?.Source==Origin+"index.html")web.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(msg));}
+ void Send(object msg){
+    if(IsDisposed||Disposing||!IsHandleCreated)return;
+    if(InvokeRequired){
+       try{BeginInvoke((Action)(()=>Send(msg)));}catch(InvalidOperationException)when(IsDisposed||Disposing||!IsHandleCreated){}
+       return;
+    }
+    if(web.CoreWebView2?.Source==Origin+"index.html")web.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(msg));
+ }
  object State()=>new{lib,settings,swamp=File.Exists(Path.Combine(Bin,"web","swamp.jpg")),limit=Limit,path=Data,accounts=Profiles(),client=Client!=null,clientId=Client,managedClient=ConfiguredClient!=null,discord=DiscordId!=null,cf=Curse!=null,
     friends=Read("friends.json",new JsonArray()),servers=Read("servers.json",new JsonArray()),queue=Jobs,version=Application.ProductVersion.Split('+')[0]};
  async Task<object> Dispatch(string op,JsonNode q){
@@ -151,10 +163,11 @@ partial class Bread:Form {
       case "client":SetClient(value.Trim());break;
       case "settings":
         var s=q["value"].AsObject();Check(s.ToJsonString().Length<50000);
-        s["schema"]=1;Save("settings.json",s);settings=s;Presence(null);break;
+        var clean=Preferences.Normalize(s);
+        Save("settings.json",clean);settings=clean;Presence(null);break;
       case "friends":case "servers":
         Check(q["value"].AsArray().Count<=2000);Save(op+".json",q["value"]);break;
-      case "change":await Change(value,q);if(value=="delete"){Jobs.RemoveAll(j=>j.id==q.S("id"));Save("queue.json",Jobs);}break;
+      case "change":await Change(value,q);if(value=="delete"&&Jobs.FirstOrDefault(x=>x.id==q.S("id")) is Job removed)await SetJob(removed with{status="cancel"});break;
       case "folder":Open(Folder(Current));break;
       case "backup":await Backup(Current);break;
       case "restore":await Restore(Current);break;
@@ -169,12 +182,12 @@ partial class Bread:Form {
       case "versions":return await Versions();
       case "loaders":return await Loaders(q.S("game"),value);
       case "install":case "play":await Game(Current,op=="play",value);break;
-      case "java":return await Java(int.Parse(value),true,default);
+      case "java":await AddJava(int.Parse(value));break;
       case "javaFile":return DialogFile("Java|java.exe;javaw.exe");
-      case "queue":QueueControl(value,q.S("id"));break;
+      case "queue":await QueueControl(value,q.S("id"));break;
       case "enqueue":{
          var b=lib.items.Single(x=>x.id==q.S("id"));
-         if(b.id!=running)SetJob(b,"waiting");
+         if(b.id!=running)await SetJob(b,"waiting");
          _=Pump();break;
       }
       case "search":case "files":case "content":case "mods":case "toggle":case "preview":case "import":case "export":return await Catalog(op,q);
