@@ -43,6 +43,9 @@ partial class Bread {
       _=>lib.items.Single(b=>b.id==q.S("id"))};
     var next=await Mutate(copy?"create":action,item);
     if(action is "create" or "edit"){
+       if(!string.IsNullOrEmpty(item.java)){
+          Check(Path.IsPathFullyQualified(item.java)&&File.Exists(item.java)&&Path.GetFileName(item.java).ToLowerInvariant() is "java.exe" or "javaw.exe","java");
+       }
        await ValidateBuild(item);
        if(action=="edit"&&(Current.loader!=item.loader||Current.game!=item.game||Current.build!=item.build))await Backup(Current);
     }
@@ -137,7 +140,7 @@ partial class Bread {
    var prm=MinecraftLauncherParameters.CreateDefault(new MinecraftPath(dir),Http);
    prm.VersionLoader=new LocalJsonVersionLoader(prm.MinecraftPath);
    var ext=DefaultFileExtractors.CreateDefault(Http,prm.RulesEvaluator,prm.JavaPathResolver);ext.Java=null;prm.FileExtractors=ext.ToExtractorCollection();
-   prm.GameInstaller=new ParallelGameInstaller(3,Math.Clamp(int.TryParse(settings.S("parallel"),out int n)?n:4,1,8),128,Http);
+   prm.GameInstaller=new VerifiedInstaller(dir,Math.Clamp(int.TryParse(settings.S("parallel"),out int n)?n:4,1,8));
    var launch=new MinecraftLauncher(prm);
    var timer=Stopwatch.StartNew();
    launch.ByteProgressChanged+=(_,e)=>{if(timer.ElapsedMilliseconds>200)Progress(e.ProgressedBytes,e.TotalBytes,timer.ElapsedMilliseconds);};
@@ -152,6 +155,7 @@ partial class Bread {
        var meta=Safe(dir,$"versions/{b.game}/{b.game}.json");
        await Download(m.S("url"),meta,m.S("sha1"),ct);
        var v=JsonNode.Parse(File.ReadAllText(meta));Check(v["downloads"]?["client"]!=null,"game");
+       if(v["assetIndex"] is JsonNode idx)await Download(idx.S("url"),Safe(dir,"assets/indexes/"+Key(idx.S("id"))+".json"),idx.S("sha1"),ct);
        var plan=await Core<string[]>("plan",b,v["javaVersion"].S("majorVersion") is {Length:>0} j?j:"8");
        profile=plan[0];java=await CheckJava(b,int.Parse(plan[1]),ct);
        var baseJar=Safe(dir,$"versions/{b.game}/{b.game}.jar");

@@ -15,3 +15,6 @@ web/bundle*
 web/*.woff2
 **/probe.txt
 
+web/*.LICENSE.txt
+*.pem
+!update-public.pem

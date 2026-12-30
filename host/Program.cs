@@ -14,7 +14,7 @@ record Build(string id,string name,string game,string loader,string build,int ra
 record Library(Build[] items,string selected);
 static class Store {
  public static readonly string Bin=AppContext.BaseDirectory;
- public static readonly string Root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"BreadLauncher");
+ public static readonly string Root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),Environment.GetCommandLineArgs().Contains("--integration")?Path.Combine(Environment.CurrentDirectory,"integration-data"):Environment.GetCommandLineArgs().Contains("--smoke")?"BreadLauncher-Smoke":"BreadLauncher");
  public static readonly HttpClient Http=new(){Timeout=TimeSpan.FromSeconds(90)};
  static Store(){Http.DefaultRequestHeaders.UserAgent.ParseAdd("BreadLauncher/0.1.0 (+https://github.com/xxleeeb-arch/Bread-Launcher)");}
  public static string FileAt(string file)=>Path.Combine(Root,file);
@@ -88,9 +88,12 @@ partial class Bread:Form {
     ApplicationConfiguration.Initialize();
     Directory.CreateDirectory(Root);
     if(args.Contains("--verify")){Checks.Run().GetAwaiter().GetResult();return;}
-    using var mutex=new Mutex(true,@"Local\BreadLauncher-Desktop",out bool first);
+    using var mutex=new Mutex(true,@"Local\BreadLauncher-"+(args.Contains("--smoke")?"Smoke":args.Contains("--integration")?"Integration":"Desktop"),out bool first);
     if(!first)return;
-    Application.Run(new Bread());
+    if(args.Contains("--integration")){
+       var form=new Bread();form.Shown+=async(_,_)=>{try{await form.Integration();}catch(Exception e){File.AppendAllText("integration.log",e.ToString());Environment.ExitCode=1;}finally{form.Close();}};
+       Application.Run(form);
+    }else Application.Run(new Bread());
  }
  bool En=>settings.S("lang")=="en";
  public Bread(){
@@ -102,6 +105,7 @@ partial class Bread:Form {
        if(dirty||busy)e.Cancel=MessageBox.Show(En?"Close with unsaved changes or unfinished operations?":"Есть несохранённые изменения или незавершённые операции. Закрыть?",Text,MessageBoxButtons.YesNo)!=DialogResult.Yes;
     };
     Resize+=(_,_)=>{if(web.CoreWebView2!=null)Send(new{hidden=WindowState==FormWindowState.Minimized});};
+    if(Environment.GetCommandLineArgs().Contains("--integration"))return;
     Shown+=async (_,_)=>{
       try{
        await web.EnsureCoreWebView2Async();
@@ -120,7 +124,7 @@ partial class Bread:Form {
          bool exclusive=op is "change" or "backup" or "restore" or "play" or "install" or "content" or "import" or "toggle" or "location" or "java" or "login" or "export";
          if(exclusive&&busy){Send(new{seq,error="busy"});return;}
          if(exclusive)busy=true;
-         try{var value=await Handle(op,q);Send(new{seq,value});}
+         try{var value=await Dispatch(op,q);Send(new{seq,value});}
          catch(Exception ex){Send(new{seq,error=Error(ex)});}
          finally{if(exclusive)busy=false;}
        };
@@ -135,7 +139,7 @@ partial class Bread:Form {
  void Send(object msg){if(!IsDisposed&&web.CoreWebView2?.Source==Origin+"index.html")web.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(msg));}
  object State()=>new{lib,settings,limit=Limit,path=Data,accounts=Profiles(),client=Client!=null,discord=DiscordId!=null,cf=Curse!=null,
     friends=Read("friends.json",new JsonArray()),servers=Read("servers.json",new JsonArray()),queue=Jobs,version=Application.ProductVersion.Split('+')[0]};
- async Task<object> Handle(string op,JsonNode q){
+ async Task<object> Dispatch(string op,JsonNode q){
     var value=q.S("value");
     switch(op){
       case "state":return State();
@@ -145,7 +149,7 @@ partial class Bread:Form {
         s["schema"]=1;Save("settings.json",s);settings=s;Presence(null);break;
       case "friends":case "servers":
         Check(q["value"].AsArray().Count<=2000);Save(op+".json",q["value"]);break;
-      case "change":await Change(value,q);break;
+      case "change":await Change(value,q);if(value=="delete"){Jobs.RemoveAll(j=>j.id==q.S("id"));Save("queue.json",Jobs);}break;
       case "folder":Open(Folder(Current));break;
       case "backup":await Backup(Current);break;
       case "restore":await Restore(Current);break;
@@ -172,4 +176,5 @@ partial class Bread:Form {
     return State();
  }
 }
+
 
