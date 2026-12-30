@@ -23,5 +23,22 @@ foreach($lib in '@fontsource-variable/roboto-flex','skinview3d','skinview-utils'
   Copy-Item "node_modules/$lib/LICENSE" "web/$name.LICENSE.txt"
 }
 dotnet publish host --no-restore -c Release -r win-x64 --self-contained -o "out/$Output"
+$nuget = ((Get-Content host/obj/project.assets.json -Raw | ConvertFrom-Json -AsHashtable).packageFolders.Keys | Select-Object -First 1)
+$licenses=Get-Content host/packages.lock.json -Raw | ConvertFrom-Json -AsHashtable
+foreach($deps in $licenses.dependencies.Values){
+ foreach($pkg in $deps.Keys){
+   $source=Join-Path $nuget "$pkg/$($deps[$pkg].resolved)"
+   if(Test-Path $source){
+     Get-ChildItem $source -File | Where-Object Name -Match '^(license|notice)' | ForEach-Object {
+        Copy-Item $_.FullName "out/$Output/notices/$pkg-$($_.Name)"
+     }
+   }
+ }
+}
+foreach($rt in 'Microsoft.NETCore.App.Runtime.win-x64','Microsoft.WindowsDesktop.App.Runtime.win-x64'){
+ Get-ChildItem "$nuget/$rt/*" -Directory | Sort-Object Name -Descending | Select-Object -First 1 | ForEach-Object {
+    Get-ChildItem $_.FullName -File | Where-Object Name -Match 'LICENSE|NOTICES' | ForEach-Object { Copy-Item $_.FullName "out/$Output/notices/$rt-$($_.Name)" }
+ }
+}
 dotnet "out/$Output/Bread.dll" --verify
 & ./tools/package.ps1 -App $Output

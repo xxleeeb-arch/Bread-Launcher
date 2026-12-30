@@ -2,7 +2,7 @@ name: Windows preview
 on:
   pull_request:
   push:
-    branches: [main, feat/windows-bread]
+    branches: [main]
     tags: ['v*']
   workflow_dispatch:
 permissions:
@@ -33,7 +33,7 @@ jobs:
         shell: pwsh
         run: |
           ./build.ps1
-          Set-Location out
+          Set-Location "$env:GITHUB_WORKSPACE/out"
           $p=Start-Process ./BreadSetup.exe -ArgumentList '--test' -WindowStyle Hidden -PassThru -Wait
           if ($p.ExitCode -ne 0){throw 'Setup smoke test failed'}
       - uses: actions/upload-artifact@v4
