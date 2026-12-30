@@ -63,7 +63,8 @@ function apply(){
  prop("gold",opts.color||"#ffb74b");prop("ink",parseInt((opts.color||"#ffb74b").slice(3,5),16)<105?"#fff":"#301c0e")
  prop("opacity",(98-g*.36)+"%");prop("blur",(opts.low?0:g*.3)+"px");prop("dim",(opts.dim??8)/100)
  const w=$("#wall"),v=$("video")
- let file=opts.wall&&/^[a-f0-9]{32}\.(webp|jpg|jpeg|png)$/.test(opts.wall)?"https://media.invalid/"+opts.wall:"mill.png"
+ const builtIn=state.swamp&&!["mill","dusk"].includes(opts.wall)?"swamp.jpg":"mill.png"
+ let file=opts.wall&&/^[a-f0-9]{32}\.(webp|jpg|jpeg|png)$/.test(opts.wall)?"https://media.invalid/"+opts.wall:builtIn
  w.style.backgroundImage="url("+file+")";w.style.backgroundPosition=v.style.objectPosition=(opts.x??50)+"% "+(opts.y??50)+"%"
  w.style.transform=v.style.transform="scale("+((opts.zoom??100)/100)+")"
  w.style.filter=opts.wall==="dusk"?"hue-rotate(210deg) saturate(.72)":""
@@ -272,7 +273,7 @@ function settings(){
  const toggle=(s,k,d=false)=>check(s,opts[k]??d,prop(k)),color=input(opts.color||"#ffb74b","color");color.oninput=()=>{opts.color=color.value;apply()};color.onchange=()=>save().catch(fail)
  const preview=el("div","card");preview.style.height="155px";preview.style.background="center / cover";function display(){preview.style.backgroundImage=$("#wall").style.backgroundImage;preview.style.backgroundSize=(opts.zoom??100)+"%";preview.style.backgroundPosition=$("#wall").style.backgroundPosition;preview.style.filter="brightness("+(1-(opts.dim??8)/100)+")"}
  display()
- let wall=card(h(t("Обои|Wallpaper")),preview,row(btn("Мельница|Mill",async()=>{opts.video="";opts.wall="";await save();display()}),btn("Сумерки|Dusk",async()=>{opts.video="";opts.wall="dusk";await save();display()}),btn("JPG / PNG / WebP",async()=>{let file=await call("wall");if(file){opts.wall=file;opts.video="";await save();display()}})),grid(label("Масштаб|Zoom",range("zoom",100,200,100)),label("Затемнение|Shade",range("dim",0,85,8)),label("X",range("x",0,100,50)),label("Y",range("y",0,100,50))))
+ let wall=card(h(t("Обои|Wallpaper")),preview,state.swamp&&small("Swamp Nighttime · Mariana Salimena / Mojang Studios · Steam Workshop 2632049677"),row(state.swamp&&btn("Ночное болото|Swamp Nighttime",async()=>{opts.video="";opts.wall="swamp";await save();display()}),btn("Мельница|Mill",async()=>{opts.video="";opts.wall="mill";await save();display()}),btn("JPG / PNG / WebP",async()=>{let file=await call("wall");if(file){opts.wall=file;opts.video="";await save();display()}})),grid(label("Масштаб|Zoom",range("zoom",100,200,100)),label("Затемнение|Shade",range("dim",0,85,8)),label("X",range("x",0,100,50)),label("Y",range("y",0,100,50))))
  wall.oninput=display
  let url=input(opts.video||"","url","Steam Workshop URL"),urls=[["3120899076","Serene Snow"],["2632049677","Swamp Nighttime · Scene"],["2902939420","Cozy Snow"]]
  const update=btn("Проверить обновления|Check for updates",async()=>{let r=await call("updates");if(r.newer&&r.enabled&&confirm(r.tag+"\n"+r.notes+"\n"+t("Установить?|Install?")))await call("update");else alert(r.tag+"\n"+r.notes)})
@@ -289,7 +290,7 @@ function settings(){
 function skins(){dispose=editor({main,el,row,bar,stack,card,grid,btn,input,select,check,label,txt,small,h,t,toast,call,fail,me,go,refresh})}
 async function init(){
  await refresh();apply()
- if(opts.video)wallpaper(opts.video).catch(fail)
+ if(opts.video&&!state.swamp)wallpaper(opts.video).catch(fail)
  await go(0);await call("ready")
  if(opts.updates)call("updates").then(r=>{if(r.newer)toast(t("Доступна версия|New version")+" "+r.tag)}).catch(()=>{})
 }

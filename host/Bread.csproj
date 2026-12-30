@@ -5,6 +5,12 @@
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeAllContentForSelfExtract>true</IncludeAllContentForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <SelfContained>true</SelfContained>
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <Version>0.1.0</Version>
     <Product>Bread Launcher</Product>
@@ -17,6 +23,8 @@
     <PackageReference Include="Microsoft.Identity.Client" Version="4.94.0"/>
     <PackageReference Include="DiscordRichPresence" Version="1.6.1.70"/>
     <Content Include="../notices/*" Link="notices/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
+    <Content Include="../out/workshop/25174154.jpg" Condition="'$(WorkshopBackground)' == 'true'" Link="web/swamp.jpg" CopyToOutputDirectory="Always" />
+    <Content Include="../out/legal/*" Link="notices/%(Filename)%(Extension)" CopyToOutputDirectory="Always" />
     <Content Include="../web/*" Link="web/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
     <Content Include="../out/bread-core.exe" Link="bread-core.exe" CopyToOutputDirectory="PreserveNewest"/>
   </ItemGroup>

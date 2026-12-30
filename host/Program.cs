@@ -141,7 +141,7 @@ partial class Bread:Form {
     OperationCanceledException=>"cancelled",HttpRequestException h=>"http "+h.StatusCode,
     IOException=>"io",UnauthorizedAccessException=>"denied",_=>e.GetType().Name};
  void Send(object msg){if(!IsDisposed&&web.CoreWebView2?.Source==Origin+"index.html")web.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(msg));}
- object State()=>new{lib,settings,limit=Limit,path=Data,accounts=Profiles(),client=Client!=null,discord=DiscordId!=null,cf=Curse!=null,
+ object State()=>new{lib,settings,swamp=File.Exists(Path.Combine(Bin,"web","swamp.jpg")),limit=Limit,path=Data,accounts=Profiles(),client=Client!=null,discord=DiscordId!=null,cf=Curse!=null,
     friends=Read("friends.json",new JsonArray()),servers=Read("servers.json",new JsonArray()),queue=Jobs,version=Application.ProductVersion.Split('+')[0]};
  async Task<object> Dispatch(string op,JsonNode q){
     var value=q.S("value");

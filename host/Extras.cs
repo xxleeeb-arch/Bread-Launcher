@@ -103,12 +103,14 @@ partial class Bread {
     }
     throw new InvalidDataException("action");
  }
+ static bool Installed=>Path.GetFullPath(Environment.ProcessPath).StartsWith(
+    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Programs","Bread Launcher")+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase);
  async Task<object> UpdateCheck(bool apply){
     var r=await Get("https://api.github.com/repos/xxleeeb-arch/Bread-Launcher/releases/latest");
     var tag=r.S("tag_name");Check(Version.TryParse(tag.TrimStart('v'),out var version)&&Regex.IsMatch(tag,@"^v\d+\.\d+\.\d+$"),"version");
     var key=Path.Combine(Bin,"update-public.pem");bool newer=version>Version.Parse(Application.ProductVersion.Split('+')[0]);
     if(apply){
-       Check(newer&&File.Exists(key)&&!File.Exists(Path.Combine(Bin,"portable.flag")),"signature");
+       Check(newer&&File.Exists(key)&&Installed,"signature");
        var url="https://github.com/xxleeeb-arch/Bread-Launcher/releases/download/"+tag+"/BreadSetup.exe";
        var signature=await Http.GetByteArrayAsync(url+".sig");
        using var rsa=RSA.Create();rsa.ImportFromPem(File.ReadAllText(key));
@@ -123,6 +125,6 @@ partial class Bread {
        Check(FileVersionInfo.GetVersionInfo(file).ProductVersion==version.ToString(),"signature");
        Process.Start(file);Close();
     }
-    return new{tag,notes=r.S("body"),newer,enabled=File.Exists(key)&&!File.Exists(Path.Combine(Bin,"portable.flag"))};
+    return new{tag,notes=r.S("body"),newer,enabled=File.Exists(key)&&Installed};
  }
 }

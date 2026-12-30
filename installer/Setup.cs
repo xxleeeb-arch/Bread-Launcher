@@ -32,8 +32,7 @@ class Setup:Form {
         status(++n*100/z.Entries.Count);
       }
     }
-    foreach(string file in new[]{"Bread.exe","bread-core.exe",@"web\index.html"})
-      if(!File.Exists(Path.Combine(stage,file)))throw new InvalidDataException();
+    if(!File.Exists(Path.Combine(stage,"Bread.exe")))throw new InvalidDataException();
     Directory.Move(stage,target);return target;
  }
  static void Shortcut(string target){
