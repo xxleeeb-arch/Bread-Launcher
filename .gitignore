@@ -1,0 +1,17 @@
+bin/
+obj/
+out/
+node_modules/
+*.user
+*.pfx
+.env
+.cache/
+*.log
+*.zip
+*.exe
+*.dll
+*.pdb
+web/bundle*
+web/*.woff2
+**/probe.txt
+
