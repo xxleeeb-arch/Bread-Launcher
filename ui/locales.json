@@ -1,0 +1,1419 @@
+{
+  "descriptionMissing": {"ru":"Автор не добавил описание.","en":"No description from the author."},
+  "translating": {"ru":"Готовим перевод…","en":"Preparing translation…"},
+  "translationFailed": {"ru":"Перевод недоступен.","en":"Translation unavailable."},
+  "showOriginal": {"ru":"Показать оригинал","en":"Show original"},
+  "localTranslation": {"ru":"Автоматический перевод на этом устройстве","en":"Translated on this device"},
+  "signInWithMicrosoftFirst": {
+    "ru": "Сначала войдите через Microsoft",
+    "en": "Sign in with Microsoft first"
+  },
+  "signingInThroughBreadRequiresARegistered": {
+    "ru": "Для входа через Bread нужна регистрация приложения Microsoft.",
+    "en": "Signing in through Bread requires a registered Microsoft app."
+  },
+  "enterAValidApplicationClientId": {
+    "ru": "Введите действительный Application (client) ID",
+    "en": "Enter a valid Application (client) ID"
+  },
+  "signOutOfAllAccountsFirst": {
+    "ru": "Сначала выйдите из всех аккаунтов",
+    "en": "Sign out of all accounts first"
+  },
+  "chooseAnInstance": {
+    "ru": "Выберите сборку",
+    "en": "Choose an instance"
+  },
+  "gameVersionUnavailable": {
+    "ru": "Версия недоступна",
+    "en": "Game version unavailable"
+  },
+  "loaderInstallationFailed": {
+    "ru": "Ошибка установки загрузчика",
+    "en": "Loader installation failed"
+  },
+  "noCompatibleVersion": {
+    "ru": "Нет совместимой версии",
+    "en": "No compatible version"
+  },
+  "checkRamAndWindowSize": {
+    "ru": "Проверьте память и размер окна",
+    "en": "Check RAM and window size"
+  },
+  "invalidJvmArguments": {
+    "ru": "Недопустимые аргументы JVM",
+    "en": "Invalid JVM arguments"
+  },
+  "noBackup": {
+    "ru": "Нет резервной копии",
+    "en": "No backup"
+  },
+  "anOperationIsInProgress": {
+    "ru": "Дождитесь завершения операции",
+    "en": "An operation is in progress"
+  },
+  "compatibleJavaNotFound": {
+    "ru": "Не найдена совместимая Java",
+    "en": "Compatible Java not found"
+  },
+  "javaEditionEntitlementMissing": {
+    "ru": "Не удалось подтвердить лицензию Java Edition",
+    "en": "Java Edition entitlement missing"
+  },
+  "checksumMismatch": {
+    "ru": "Ошибка контрольной суммы",
+    "en": "Checksum mismatch"
+  },
+  "signatureNotVerified": {
+    "ru": "Подпись не подтверждена",
+    "en": "Signature not verified"
+  },
+  "subscribeInSteamAndWaitForDownload": {
+    "ru": "Подпишитесь в Steam и дождитесь установки обоев",
+    "en": "Subscribe in Steam and wait for download"
+  },
+  "useWallpaperEngineWindowForScenes": {
+    "ru": "Сцена открывается в окне Wallpaper Engine",
+    "en": "Use Wallpaper Engine window for scenes"
+  },
+  "knownIncompatibility": {
+    "ru": "Обнаружена несовместимость",
+    "en": "Known incompatibility"
+  },
+  "noSupportedFileSource": {
+    "ru": "Нет разрешённого источника",
+    "en": "No supported file source"
+  },
+  "reviewDependenciesManually": {
+    "ru": "Проверьте зависимости вручную",
+    "en": "Review dependencies manually"
+  },
+  "installOnlineFirst": {
+    "ru": "Сначала установите сборку онлайн",
+    "en": "Install online first"
+  },
+  "reconnectToRefreshLogin": {
+    "ru": "Обновите вход в сети",
+    "en": "Reconnect to refresh login"
+  },
+  "unsupportedArchivePath": {
+    "ru": "Недопустимый путь в архиве",
+    "en": "Unsupported archive path"
+  },
+  "readOrWriteFailed": {
+    "ru": "Ошибка чтения или записи",
+    "en": "Read or write failed"
+  },
+  "notEnoughSpace": {
+    "ru": "Недостаточно места",
+    "en": "Not enough space"
+  },
+  "unsupportedFormat": {
+    "ru": "Неподдерживаемый формат",
+    "en": "Unsupported format"
+  },
+  "checkAddress": {
+    "ru": "Проверьте адрес",
+    "en": "Check address"
+  },
+  "folderAlreadyExists": {
+    "ru": "Папка уже существует",
+    "en": "Folder already exists"
+  },
+  "checkInput": {
+    "ru": "Проверьте данные",
+    "en": "Check input"
+  },
+  "checkName": {
+    "ru": "Проверьте название",
+    "en": "Check name"
+  },
+  "stopped": {
+    "ru": "Остановлено",
+    "en": "Stopped"
+  },
+  "operationFailed": {
+    "ru": "Не удалось выполнить действие",
+    "en": "Operation failed"
+  },
+  "offlineCached": {
+    "ru": "Нет сети · из кэша",
+    "en": "Offline · cached"
+  },
+  "home": {
+    "ru": "Главная",
+    "en": "Home"
+  },
+  "instances": {
+    "ru": "Сборки",
+    "en": "Instances"
+  },
+  "discover": {
+    "ru": "Каталог",
+    "en": "Discover"
+  },
+  "skins": {
+    "ru": "Скины",
+    "en": "Skins"
+  },
+  "servers": {
+    "ru": "Серверы",
+    "en": "Servers"
+  },
+  "friends": {
+    "ru": "Друзья",
+    "en": "Friends"
+  },
+  "news": {
+    "ru": "Новости",
+    "en": "News"
+  },
+  "downloads": {
+    "ru": "Загрузки",
+    "en": "Downloads"
+  },
+  "accounts": {
+    "ru": "Аккаунты",
+    "en": "Accounts"
+  },
+  "diagnostics": {
+    "ru": "Диагностика",
+    "en": "Diagnostics"
+  },
+  "settings": {
+    "ru": "Настройки",
+    "en": "Settings"
+  },
+  "dataUnavailable": {
+    "ru": "Данные недоступны",
+    "en": "Data unavailable"
+  },
+  "retry": {
+    "ru": "Повторить",
+    "en": "Retry"
+  },
+  "instance": {
+    "ru": "Сборка",
+    "en": "Instance"
+  },
+  "signIn": {
+    "ru": "Войти",
+    "en": "Sign in"
+  },
+  "minecraftNews": {
+    "ru": "Новости Minecraft",
+    "en": "Minecraft news"
+  },
+  "freshBuild": {
+    "ru": "Свежая сборка.",
+    "en": "Fresh build."
+  },
+  "yourMinecraft": {
+    "ru": "Твой Minecraft",
+    "en": "Your Minecraft"
+  },
+  "play": {
+    "ru": "Играть",
+    "en": "Play"
+  },
+  "createInstance": {
+    "ru": "Создать сборку",
+    "en": "Create instance"
+  },
+  "chooseAGameVersion": {
+    "ru": "Выберите версию для игры",
+    "en": "Choose a game version"
+  },
+  "done": {
+    "ru": "Готово",
+    "en": "Done"
+  },
+  "mods": {
+    "ru": "Моды",
+    "en": "Mods"
+  },
+  "back": {
+    "ru": "Назад",
+    "en": "Back"
+  },
+  "noModsYet": {
+    "ru": "Модов пока нет",
+    "en": "No mods yet"
+  },
+  "enable": {
+    "ru": "Включить",
+    "en": "Enable"
+  },
+  "disable": {
+    "ru": "Отключить",
+    "en": "Disable"
+  },
+  "updateOrRollBack": {
+    "ru": "Обновить или откатить",
+    "en": "Update or roll back"
+  },
+  "aBackupWillBeMadeCompatibilityWith": {
+    "ru": "Перед заменой будет создана копия. Совместимость с остальными модами не гарантирована.",
+    "en": "A backup will be made. Compatibility with other mods is not guaranteed."
+  },
+  "apply": {
+    "ru": "Применить",
+    "en": "Apply"
+  },
+  "create": {
+    "ru": "Создать",
+    "en": "Create"
+  },
+  "importMrpack": {
+    "ru": "Импорт .mrpack",
+    "en": "Import .mrpack"
+  },
+  "install": {
+    "ru": "Установить",
+    "en": "Install"
+  },
+  "edit": {
+    "ru": "Изменить",
+    "en": "Edit"
+  },
+  "folder": {
+    "ru": "Папка",
+    "en": "Folder"
+  },
+  "duplicate": {
+    "ru": "Копия",
+    "en": "Duplicate"
+  },
+  "copyName": {
+    "ru": "Название копии",
+    "en": "Copy name"
+  },
+  "exportMrpack": {
+    "ru": "Экспорт .mrpack",
+    "en": "Export .mrpack"
+  },
+  "onlyVerifiedModrinthLinksNoWorldsOptions": {
+    "ru": "Только проверенные ссылки Modrinth. Без миров, настроек и локальных файлов.",
+    "en": "Only verified Modrinth links. No worlds, options or local files."
+  },
+  "delete": {
+    "ru": "Удалить",
+    "en": "Delete"
+  },
+  "moveThisInstanceAndItsWorldsTo": {
+    "ru": "Убрать сборку и её миры в папку trash?",
+    "en": "Move this instance and its worlds to trash?"
+  },
+  "backUp": {
+    "ru": "Резервная копия",
+    "en": "Back up"
+  },
+  "backupCreated": {
+    "ru": "Копия создана",
+    "en": "Backup created"
+  },
+  "restore": {
+    "ru": "Восстановить",
+    "en": "Restore"
+  },
+  "replaceInstanceWithLatestBackup": {
+    "ru": "Заменить сборку последней копией?",
+    "en": "Replace instance with latest backup?"
+  },
+  "createYourFirstInstanceOrImportA": {
+    "ru": "Создайте первую сборку или импортируйте модпак.",
+    "en": "Create your first instance or import a modpack."
+  },
+  "launch": {
+    "ru": "Запустить",
+    "en": "Launch"
+  },
+  "officialStore": {
+    "ru": "Официальный магазин",
+    "en": "Official store"
+  },
+  "editInstance": {
+    "ru": "Настроить сборку",
+    "en": "Edit instance"
+  },
+  "newInstance": {
+    "ru": "Новая сборка",
+    "en": "New instance"
+  },
+  "loadingVersions": {
+    "ru": "Получаем версии…",
+    "en": "Loading versions…"
+  },
+  "auto": {
+    "ru": "Авто",
+    "en": "Auto"
+  },
+  "jvmFlags": {
+    "ru": "Аргументы JVM",
+    "en": "JVM flags"
+  },
+  "save": {
+    "ru": "Сохранить",
+    "en": "Save"
+  },
+  "name": {
+    "ru": "Название",
+    "en": "Name"
+  },
+  "channel": {
+    "ru": "Канал",
+    "en": "Channel"
+  },
+  "loader": {
+    "ru": "Загрузчик",
+    "en": "Loader"
+  },
+  "loaderVersion": {
+    "ru": "Версия загрузчика",
+    "en": "Loader version"
+  },
+  "width": {
+    "ru": "Ширина",
+    "en": "Width"
+  },
+  "height": {
+    "ru": "Высота",
+    "en": "Height"
+  },
+  "selectJava": {
+    "ru": "Выбрать Java",
+    "en": "Select Java"
+  },
+  "cancel": {
+    "ru": "Отмена",
+    "en": "Cancel"
+  },
+  "files": {
+    "ru": "файлов",
+    "en": "files"
+  },
+  "modsExecuteCodeInstallThisTrustedPack": {
+    "ru": "Моды выполняют код. Установить этот пакет из доверенного источника?",
+    "en": "Mods execute code. Install this trusted pack?"
+  },
+  "projectName": {
+    "ru": "Название проекта",
+    "en": "Project name"
+  },
+  "shaders": {
+    "ru": "Шейдеры",
+    "en": "Shaders"
+  },
+  "resourcePacks": {
+    "ru": "Ресурспаки",
+    "en": "Resource packs"
+  },
+  "modpacks": {
+    "ru": "Модпаки",
+    "en": "Modpacks"
+  },
+  "updated": {
+    "ru": "Обновления",
+    "en": "Updated"
+  },
+  "relevance": {
+    "ru": "Релевантность",
+    "en": "Relevance"
+  },
+  "search": {
+    "ru": "Поиск",
+    "en": "Search"
+  },
+  "filterByInstance": {
+    "ru": "Фильтр по сборке",
+    "en": "Filter by instance"
+  },
+  "curseforgeRequiresBreadCurseforgeKeyNoKey": {
+    "ru": "Для CurseForge нужен BREAD_CURSEFORGE_KEY. Ключ в сборку не включён.",
+    "en": "CurseForge requires BREAD_CURSEFORGE_KEY. No key is bundled."
+  },
+  "loading": {
+    "ru": "Загрузка…",
+    "en": "Loading…"
+  },
+  "modCompatibilityIsNotGuaranteedInstallTrusted": {
+    "ru": "Совместимость модов не гарантирована. Устанавливайте только доверенные файлы.",
+    "en": "Mod compatibility is not guaranteed. Install trusted files only."
+  },
+  "noMatchingVersions": {
+    "ru": "Нет версий для выбранной сборки",
+    "en": "No matching versions"
+  },
+  "selectManually": {
+    "ru": "Выбрать вручную",
+    "en": "Select manually"
+  },
+  "installed": {
+    "ru": "Установлено",
+    "en": "Installed"
+  },
+  "optional": {
+    "ru": "Дополнительно",
+    "en": "Optional"
+  },
+  "versions": {
+    "ru": "Версии",
+    "en": "Versions"
+  },
+  "noResults": {
+    "ru": "Ничего не найдено",
+    "en": "No results"
+  },
+  "next": {
+    "ru": "Далее",
+    "en": "Next"
+  },
+  "nickname": {
+    "ru": "Ник",
+    "en": "Nickname"
+  },
+  "hostPort": {
+    "ru": "Адрес:порт",
+    "en": "Host:port"
+  },
+  "note": {
+    "ru": "Заметка",
+    "en": "Note"
+  },
+  "add": {
+    "ru": "Добавить",
+    "en": "Add"
+  },
+  "checkStatusOnDemandJoiningDependsOn": {
+    "ru": "Статус запрашивается по кнопке. Автовход зависит от версии игры.",
+    "en": "Check status on demand. Joining depends on game version."
+  },
+  "localContactsWithoutPresence": {
+    "ru": "Локальные записи без сетевого статуса",
+    "en": "Local contacts without presence"
+  },
+  "remove": {
+    "ru": "Удалить",
+    "en": "Remove"
+  },
+  "status": {
+    "ru": "Статус",
+    "en": "Status"
+  },
+  "invite": {
+    "ru": "Приглашение",
+    "en": "Invite"
+  },
+  "addressCopied": {
+    "ru": "Адрес скопирован",
+    "en": "Address copied"
+  },
+  "join": {
+    "ru": "Подключиться",
+    "en": "Join"
+  },
+  "read": {
+    "ru": "Читать",
+    "en": "Read"
+  },
+  "source": {
+    "ru": "Источник",
+    "en": "Source"
+  },
+  "queueInstall": {
+    "ru": "В очередь",
+    "en": "Queue install"
+  },
+  "queueIsEmpty": {
+    "ru": "Очередь пуста",
+    "en": "Queue is empty"
+  },
+  "waiting": {
+    "ru": "Ожидает",
+    "en": "Waiting"
+  },
+  "installing": {
+    "ru": "Установка",
+    "en": "Installing"
+  },
+  "paused": {
+    "ru": "На паузе",
+    "en": "Paused"
+  },
+  "error": {
+    "ru": "Ошибка",
+    "en": "Error"
+  },
+  "pause": {
+    "ru": "Пауза",
+    "en": "Pause"
+  },
+  "resume": {
+    "ru": "Продолжить",
+    "en": "Resume"
+  },
+  "remove137": {
+    "ru": "Убрать",
+    "en": "Remove"
+  },
+  "signInThroughMicrosoftInYourBrowser": {
+    "ru": "Войдите в браузере через Microsoft. После входа Bread проверит лицензию Java Edition.",
+    "en": "Sign in through Microsoft in your browser. Bread will then check your Java Edition entitlement."
+  },
+  "signInWithMicrosoft": {
+    "ru": "Войти через Microsoft",
+    "en": "Sign in with Microsoft"
+  },
+  "breadSignInIsUnavailableUntilA": {
+    "ru": "Вход в Bread пока недоступен. Нужен одобренный Microsoft идентификатор приложения. Без входа можно устанавливать сборки и редактировать скины.",
+    "en": "Bread sign-in is unavailable until a Microsoft application ID is approved. You can still install instances and edit skins offline."
+  },
+  "myInstances": {
+    "ru": "Мои сборки",
+    "en": "My instances"
+  },
+  "skinEditor": {
+    "ru": "Редактор скинов",
+    "en": "Skin editor"
+  },
+  "useTheAccountThatOwnsMinecraftIn": {
+    "ru": "В официальном лаунчере войдите в аккаунт, на котором куплена игра. Сеансы входа и списки сборок у приложений раздельные.",
+    "en": "Use the account that owns Minecraft in the official launcher. Its sign-in and installations are separate from Bread."
+  },
+  "openMinecraftLauncher": {
+    "ru": "Открыть Minecraft Launcher",
+    "en": "Open Minecraft Launcher"
+  },
+  "downloadAtMinecraftNet": {
+    "ru": "Скачать на minecraft.net",
+    "en": "Download at minecraft.net"
+  },
+  "developerAppRegistration": {
+    "ru": "Регистрация приложения для разработчика",
+    "en": "Developer app registration"
+  },
+  "useYourOwnPublicAppIdApproved": {
+    "ru": "Здесь нужен публичный ID вашего приложения, одобренного для Minecraft Services, с перенаправлением на http://localhost. Не вводите пароль, коды входа или ID чужого приложения.",
+    "en": "Use your own public app ID approved for Minecraft Services with the http://localhost redirect. Never enter a password, a verification code or another application's ID."
+  },
+  "saveId": {
+    "ru": "Сохранить ID",
+    "en": "Save ID"
+  },
+  "signOut": {
+    "ru": "Выйти",
+    "en": "Sign out"
+  },
+  "select": {
+    "ru": "Выбрать",
+    "en": "Select"
+  },
+  "logIsEmpty": {
+    "ru": "Журнал пуст",
+    "en": "Log is empty"
+  },
+  "copy": {
+    "ru": "Копировать",
+    "en": "Copy"
+  },
+  "export": {
+    "ru": "Экспорт",
+    "en": "Export"
+  },
+  "wallpaper": {
+    "ru": "Обои",
+    "en": "Wallpaper"
+  },
+  "swampNighttime": {
+    "ru": "Ночное болото",
+    "en": "Swamp Nighttime"
+  },
+  "mill": {
+    "ru": "Мельница",
+    "en": "Mill"
+  },
+  "zoom": {
+    "ru": "Масштаб",
+    "en": "Zoom"
+  },
+  "shade": {
+    "ru": "Затемнение",
+    "en": "Shade"
+  },
+  "checkForUpdates": {
+    "ru": "Проверить обновления",
+    "en": "Check for updates"
+  },
+  "thereAreNoStableReleasesYet": {
+    "ru": "Стабильных выпусков пока нет.",
+    "en": "There are no stable releases yet."
+  },
+  "youAreUpToDate": {
+    "ru": "Установлена актуальная версия.",
+    "en": "You are up to date."
+  },
+  "updatesRequireAnInstalledBuildWithA": {
+    "ru": "Установка обновлений требует установленного приложения с ключом проверки подписи.",
+    "en": "Updates require an installed build with a verification key."
+  },
+  "installUpdate": {
+    "ru": "Установить обновление",
+    "en": "Install update"
+  },
+  "downloadAndVerifyUpdate": {
+    "ru": "Скачать и проверить обновление",
+    "en": "Download and verify update"
+  },
+  "language": {
+    "ru": "Язык",
+    "en": "Language"
+  },
+  "theme": {
+    "ru": "Тема",
+    "en": "Theme"
+  },
+  "dark": {
+    "ru": "Тёмная",
+    "en": "Dark"
+  },
+  "light": {
+    "ru": "Светлая",
+    "en": "Light"
+  },
+  "system": {
+    "ru": "Системная",
+    "en": "System"
+  },
+  "accent": {
+    "ru": "Акцент",
+    "en": "Accent"
+  },
+  "lowGpu": {
+    "ru": "Слабый GPU",
+    "en": "Low GPU"
+  },
+  "chooseFont": {
+    "ru": "Выбрать шрифт",
+    "en": "Choose font"
+  },
+  "intensity": {
+    "ru": "Интенсивность",
+    "en": "Intensity"
+  },
+  "motion": {
+    "ru": "Движение",
+    "en": "Motion"
+  },
+  "full": {
+    "ru": "Полное",
+    "en": "Full"
+  },
+  "reduced": {
+    "ru": "Меньше",
+    "en": "Reduced"
+  },
+  "off": {
+    "ru": "Выключено",
+    "en": "Off"
+  },
+  "steamSubscriptionRequiredVideoPlaysInThe": {
+    "ru": "Нужна локальная подписка Steam. Видео работает в лаунчере, сцены открываются в отдельном окне.",
+    "en": "Steam subscription required. Video plays in the launcher. Scenes open separately."
+  },
+  "applyVideo": {
+    "ru": "Применить видео",
+    "en": "Apply video"
+  },
+  "sceneWindow": {
+    "ru": "Окно сцены",
+    "en": "Scene window"
+  },
+  "copyToNewFolder": {
+    "ru": "Перенести с копированием",
+    "en": "Copy to new folder"
+  },
+  "setRamJavaAndWindowSizePer": {
+    "ru": "Память, Java и окно настраиваются в каждой сборке.",
+    "en": "Set RAM, Java and window size per instance."
+  },
+  "offlineLaunch": {
+    "ru": "Автономный запуск",
+    "en": "Offline launch"
+  },
+  "minimizeOnPlay": {
+    "ru": "Свернуть при старте",
+    "en": "Minimize on play"
+  },
+  "parallelDownloads": {
+    "ru": "Параллельные загрузки",
+    "en": "Parallel downloads"
+  },
+  "privacyAndUpdates": {
+    "ru": "Приватность и обновления",
+    "en": "Privacy and updates"
+  },
+  "shareInstanceName": {
+    "ru": "Показывать название сборки",
+    "en": "Share instance name"
+  },
+  "discordRequiresBreadDiscordId": {
+    "ru": "Для Discord нужен BREAD_DISCORD_ID",
+    "en": "Discord requires BREAD_DISCORD_ID"
+  },
+  "checkGithubReleasesOnStartup": {
+    "ru": "Проверять GitHub Releases при старте",
+    "en": "Check GitHub Releases on startup"
+  },
+  "clearCache": {
+    "ru": "Очистить кэш",
+    "en": "Clear cache"
+  },
+  "clearVersionsNewsAndInstallerCache": {
+    "ru": "Удалить кэш версий, новостей и установщиков загрузчиков?",
+    "en": "Clear versions, news and installer cache?"
+  },
+  "newVersion": {
+    "ru": "Доступна версия",
+    "en": "New version"
+  },
+  "texture": {
+    "ru": "Развёртка",
+    "en": "Texture"
+  },
+  "head": {
+    "ru": "Голова",
+    "en": "Head"
+  },
+  "body": {
+    "ru": "Корпус",
+    "en": "Body"
+  },
+  "rightArm": {
+    "ru": "Правая рука",
+    "en": "Right arm"
+  },
+  "leftArm": {
+    "ru": "Левая рука",
+    "en": "Left arm"
+  },
+  "rightLeg": {
+    "ru": "Правая нога",
+    "en": "Right leg"
+  },
+  "leftLeg": {
+    "ru": "Левая нога",
+    "en": "Left leg"
+  },
+  "pencil": {
+    "ru": "Карандаш",
+    "en": "Pencil"
+  },
+  "eraser": {
+    "ru": "Ластик",
+    "en": "Eraser"
+  },
+  "fill": {
+    "ru": "Заливка",
+    "en": "Fill"
+  },
+  "pick": {
+    "ru": "Пипетка",
+    "en": "Pick"
+  },
+  "undo": {
+    "ru": "Отмена",
+    "en": "Undo"
+  },
+  "redo": {
+    "ru": "Повтор",
+    "en": "Redo"
+  },
+  "leaveTheUnsavedDrawingAsADraft": {
+    "ru": "Оставить несохранённый рисунок в черновике?",
+    "en": "Leave the unsaved drawing as a draft?"
+  },
+  "savedLocally": {
+    "ru": "Сохранено локально",
+    "en": "Saved locally"
+  },
+  "still": {
+    "ru": "Поза",
+    "en": "Still"
+  },
+  "idle": {
+    "ru": "Ожидание",
+    "en": "Idle"
+  },
+  "walk": {
+    "ru": "Ходьба",
+    "en": "Walk"
+  },
+  "run": {
+    "ru": "Бег",
+    "en": "Run"
+  },
+  "jump": {
+    "ru": "Прыжок",
+    "en": "Jump"
+  },
+  "crouch": {
+    "ru": "Приседание",
+    "en": "Crouch"
+  },
+  "wave": {
+    "ru": "Взмах",
+    "en": "Wave"
+  },
+  "new": {
+    "ru": "Новый",
+    "en": "New"
+  },
+  "importPng": {
+    "ru": "Импорт PNG",
+    "en": "Import PNG"
+  },
+  "exportPng": {
+    "ru": "Экспорт PNG",
+    "en": "Export PNG"
+  },
+  "grid": {
+    "ru": "Сетка",
+    "en": "Grid"
+  },
+  "mirror": {
+    "ru": "Зеркало",
+    "en": "Mirror"
+  },
+  "baseLayer": {
+    "ru": "Основа",
+    "en": "Base layer"
+  },
+  "outerLayer": {
+    "ru": "Внешний слой",
+    "en": "Outer layer"
+  },
+  "allParts": {
+    "ru": "Все части",
+    "en": "All parts"
+  },
+  "opacity": {
+    "ru": "Непрозрачность",
+    "en": "Opacity"
+  },
+  "camera": {
+    "ru": "Камера",
+    "en": "Camera"
+  },
+  "speed": {
+    "ru": "Скорость",
+    "en": "Speed"
+  },
+  "darkBackdrop": {
+    "ru": "Тёмный фон",
+    "en": "Dark backdrop"
+  },
+  "library": {
+    "ru": "Библиотека",
+    "en": "Library"
+  },
+  "localCape": {
+    "ru": "Локальный плащ",
+    "en": "Local cape"
+  },
+  "onlyVisibleInThisEditorSavedWith": {
+    "ru": "Этот плащ виден только в редакторе. Сохраните его вместе со скином. Локальный плащ не становится официальным и не виден другим игрокам.",
+    "en": "This cape is visible only in this editor. Save it with the skin. It does not become an official cape or appear to other players."
+  },
+  "exportCape": {
+    "ru": "Экспорт плаща",
+    "en": "Export cape"
+  },
+  "remove231": {
+    "ru": "Снять",
+    "en": "Remove"
+  },
+  "applyToAccount": {
+    "ru": "Применить к аккаунту",
+    "en": "Apply to account"
+  },
+  "applied": {
+    "ru": "Применено",
+    "en": "Applied"
+  },
+  "currentSkin": {
+    "ru": "Текущий скин",
+    "en": "Current skin"
+  },
+  "applySkin": {
+    "ru": "Применить скин",
+    "en": "Apply skin"
+  },
+  "applyCape": {
+    "ru": "Применить плащ",
+    "en": "Apply cape"
+  },
+  "hideOfficialCape": {
+    "ru": "Снять официальный плащ",
+    "en": "Hide official cape"
+  },
+  "signInToApply": {
+    "ru": "Войти для применения",
+    "en": "Sign in to apply"
+  },
+  "saveBeforeReplace": {
+    "ru": "Сохранить текущий рисунок в библиотеке перед заменой? Отмена вернёт вас в редактор.",
+    "en": "Save the current drawing to your library before replacing it? Cancel to keep editing."
+  },
+  "deleteSkin": {
+    "ru": "Удалить этот скин из локальной библиотеки?",
+    "en": "Delete this skin from the local library?"
+  },
+  "emptyLibrary": {
+    "ru": "Ваши сохранённые скины появятся здесь.",
+    "en": "Saved skins will appear here."
+  },
+  "draft": {
+    "ru": "Черновик",
+    "en": "Draft"
+  },
+  "savedSkin": {
+    "ru": "Скин",
+    "en": "Skin"
+  },
+  "draw3d": {
+    "ru": "Рисовать в 3D",
+    "en": "Paint in 3D"
+  },
+  "orbitHint": {
+    "ru": "Повернуть — левая кнопка, сдвинуть — правая, приблизить — колесо.",
+    "en": "Left drag to rotate, right drag to pan, scroll to zoom."
+  },
+  "paint3dHint": {
+    "ru": "Рисуйте левой кнопкой. Отключите рисование, чтобы повернуть модель.",
+    "en": "Paint with the left button. Turn painting off to rotate."
+  },
+  "pausePose": {
+    "ru": "Пауза",
+    "en": "Pause"
+  },
+  "resumePose": {
+    "ru": "Продолжить",
+    "en": "Resume"
+  },
+  "noViewer": {
+    "ru": "3D недоступно. Проверьте драйвер видеокарты или продолжите работу в 2D.",
+    "en": "3D is unavailable. Check your graphics driver or keep editing in 2D."
+  },
+  "legacyImport": {
+    "ru": "Старый скин 64×32. После первого изменения он сохранится в формате 64×64.",
+    "en": "Legacy 64×32 skin. The first edit converts it to 64×64."
+  },
+  "release": {
+    "ru": "Релизы",
+    "en": "Releases"
+  },
+  "snapshot": {
+    "ru": "Снапшоты",
+    "en": "Snapshots"
+  },
+  "restoreDraft": {
+    "ru": "Восстановлен черновик",
+    "en": "Draft restored"
+  },
+  "openEntra": {
+    "ru": "Открыть Microsoft Entra",
+    "en": "Open Microsoft Entra"
+  },
+  "registrationGuide": {
+    "ru": "Инструкция Microsoft",
+    "en": "Microsoft guide"
+  },
+  "applyServices": {
+    "ru": "Заявка на доступ к Minecraft",
+    "en": "Minecraft access request"
+  },
+  "regSteps": {
+    "ru": "1. Создайте регистрацию Bread Launcher для личных учётных записей в Microsoft Entra.\n2. В разделе проверки подлинности добавьте мобильные и классические приложения и адрес http://localhost.\n3. Из раздела «Обзор» скопируйте идентификатор приложения и подайте заявку на доступ к Minecraft Services.",
+    "en": "1. Register Bread Launcher for personal accounts in Microsoft Entra.\n2. In Authentication, add the mobile and desktop platform and http://localhost.\n3. Copy the application ID from Overview and request Minecraft Services access."
+  },
+  "noRelease": {
+    "ru": "Стабильных выпусков пока нет.",
+    "en": "There are no stable releases yet."
+  },
+  "transport": {
+    "ru": "Не удалось получить ответ от сервера. Проверьте подключение и повторите попытку.",
+    "en": "No response from the server. Check your connection and try again."
+  },
+  "notApproved": {
+    "ru": "Служба отклонила запрос. Проверьте регистрацию приложения и разрешения.",
+    "en": "The service rejected the request. Check the app registration and permissions."
+  },
+  "accountAction": {
+    "ru": "Войдите в Microsoft ещё раз.",
+    "en": "Sign in to Microsoft again."
+  },
+  "tooMany": {
+    "ru": "Сервис временно ограничил запросы. Повторите позже.",
+    "en": "The service is temporarily rate-limiting requests. Try again later."
+  },
+  "sizeMismatch": {
+    "ru": "Размер файла отличается от ожидаемого или превышает ограничение.",
+    "en": "The file size differs from the expected size or exceeds the limit."
+  },
+  "accountHelp": {
+    "ru": "Регистрация нужна разработчику один раз для всего лаунчера. Игрокам не нужно регистрировать отдельные приложения.",
+    "en": "Developers register the launcher once. Players do not need individual app registrations."
+  },
+  "look": {
+    "ru": "Оформление",
+    "en": "Appearance"
+  },
+  "gameSetup": {
+    "ru": "Игра и Java",
+    "en": "Game & Java"
+  },
+  "systemTab": {
+    "ru": "Приватность",
+    "en": "Privacy"
+  },
+  "latestRelease": {
+    "ru": "Свежий релиз",
+    "en": "Latest release"
+  },
+  "chooseVersion": {
+    "ru": "Выбрать версию",
+    "en": "Choose version"
+  },
+  "newRelease": {
+    "ru": "Обновление Minecraft",
+    "en": "Minecraft update"
+  },
+  "customize": {
+    "ru": "Сменить обои",
+    "en": "Change wallpaper"
+  },
+  "yourLibrary": {
+    "ru": "Библиотека",
+    "en": "Library"
+  },
+  "otherEditions": {
+    "ru": "Другие издания",
+    "en": "Other editions"
+  },
+  "startLibrary": {
+    "ru": "С какой версии начнём?",
+    "en": "Which version first?"
+  },
+  "firstDescription": {
+    "ru": "Выберите версию Minecraft и загрузчик или импортируйте готовый модпак.",
+    "en": "Select a Minecraft version and loader or import a modpack."
+  },
+  "selectInstance": {
+    "ru": "Выбрать сборку",
+    "en": "Select instance"
+  },
+  "localFriends": {
+    "ru": "Мои друзья",
+    "en": "My friends"
+  },
+  "newsSection": {
+    "ru": "Новости Minecraft",
+    "en": "Minecraft news"
+  },
+  "showActions": {
+    "ru": "Действия со сборкой",
+    "en": "Instance actions"
+  },
+  "fileTab": {
+    "ru": "Файлы и копии",
+    "en": "Files and backups"
+  },
+  "addYourInstance": {
+    "ru": "Новая сборка",
+    "en": "New instance"
+  },
+  "createNow": {
+    "ru": "Создать",
+    "en": "Create"
+  },
+  "openInstances": {
+    "ru": "Управление сборками",
+    "en": "Manage instances"
+  },
+  "customFont": {
+    "ru": "Шрифт интерфейса",
+    "en": "Interface font"
+  },
+  "themeColor": {
+    "ru": "Цвет акцента",
+    "en": "Accent color"
+  },
+  "motionGlass": {
+    "ru": "Стекло и движение",
+    "en": "Glass and motion"
+  },
+  "noDownloads": {
+    "ru": "Загрузок пока нет",
+    "en": "No downloads yet"
+  },
+  "manageJava": {
+    "ru": "Управление Java",
+    "en": "Manage Java"
+  },
+  "openDownloads": {
+    "ru": "Открыть загрузки",
+    "en": "Open downloads"
+  },
+  "getStarted": {
+    "ru": "Сначала выберите сборку",
+    "en": "Choose an instance first"
+  },
+  "newsMore": {
+    "ru": "Все новости",
+    "en": "All news"
+  },
+  "loginLabel": {
+    "ru": "Войти",
+    "en": "Sign in"
+  },
+  "configure": {
+    "ru": "Настроить",
+    "en": "Configure"
+  },
+  "enterGame": {
+    "ru": "Играть",
+    "en": "Play"
+  },
+  "profileTab": {
+    "ru": "Аккаунт",
+    "en": "Account"
+  },
+  "sidebar": {
+    "ru": "Ширина боковой панели",
+    "en": "Sidebar width"
+  },
+  "sidebarHint": {
+    "ru": "Тяните край или нажимайте ← и →. Двойной щелчок сбрасывает ширину.",
+    "en": "Drag or press ← and → to resize. Double-click to reset."
+  },
+  "iconsOnly": {
+    "ru": "Только значки",
+    "en": "Icons only"
+  },
+  "breadLogin": {
+    "ru": "Вход в Bread",
+    "en": "Sign in to Bread"
+  },
+  "blockedLogin": {
+    "ru": "Вход через Microsoft пока недоступен",
+    "en": "Microsoft sign-in is not available yet"
+  },
+  "whyBlocked": {
+    "ru": "Для прямого входа приложение Bread должно получить одобрение Minecraft Services. До этого вход и проверка лицензии проходят в официальном лаунчере.",
+    "en": "Bread requires Minecraft Services approval for direct sign-in. Until then, use Minecraft Launcher for sign-in and license checks."
+  },
+  "officialHeading": {
+    "ru": "Играть со своим аккаунтом и скином",
+    "en": "Play with your account and skin"
+  },
+  "officialIntro": {
+    "ru": "Закрой Minecraft Launcher перед добавлением. Bread создаст отдельную установку с папкой этой сборки. Моды, настройки и миры останутся общими.",
+    "en": "Close Minecraft Launcher before adding this instance. Bread will create an installation that uses this instance’s mods, settings and worlds."
+  },
+  "guestAccess": {
+    "ru": "Без входа доступны сборки, каталог и редактор скинов.",
+    "en": "Use instances, the catalog and skin editor without signing in."
+  },
+  "usePreset": {
+    "ru": "Выберите версию для новой сборки",
+    "en": "Select a version for your new instance"
+  },
+  "customBackground": {
+    "ru": "Своя картинка",
+    "en": "Choose image"
+  },
+  "changeBackground": {
+    "ru": "Фон главной",
+    "en": "Home background"
+  },
+  "chooseBuild": {
+    "ru": "Выберите сборку",
+    "en": "Choose instance"
+  },
+  "openInBread": {
+    "ru": "Войти в Bread",
+    "en": "Sign in to Bread"
+  },
+  "advanced": {
+    "ru": "Java и размер окна",
+    "en": "Java and window size"
+  },
+  "notNeeded": {
+    "ru": "Не требуется",
+    "en": "Not required"
+  },
+  "showLess": {
+    "ru": "Свернуть",
+    "en": "Collapse"
+  },
+  "fileLimit": {
+    "ru": "Доступно для игры",
+    "en": "Available for game"
+  },
+  "noInstances": {
+    "ru": "Пока нет сборок",
+    "en": "No instances yet"
+  },
+  "loginDisabled": {
+    "ru": "Вход внутри Bread",
+    "en": "Sign-in inside Bread"
+  },
+  "otherInstances": {
+    "ru": "Остальные сборки",
+    "en": "Other instances"
+  },
+  "more": {
+    "ru": "Ещё",
+    "en": "More"
+  },
+  "material": {
+    "ru": "Стекло",
+    "en": "Glass"
+  },
+  "baseGlass": {
+    "ru": "Базовое",
+    "en": "Basic"
+  },
+  "memoryGB": {
+    "ru": "Память для игры",
+    "en": "Game memory"
+  },
+  "unitGB": {
+    "ru": "ГБ",
+    "en": "GB"
+  },
+  "unitMB": {
+    "ru": "МБ",
+    "en": "MB"
+  },
+  "unitSpeed": {
+    "ru": "МБ/с",
+    "en": "MB/s"
+  },
+  "limitRam": {
+    "ru": "Доступно для игры до",
+    "en": "Game limit"
+  },
+  "manifestStage": {
+    "ru": "Проверка версии Minecraft",
+    "en": "Checking Minecraft version"
+  },
+  "javaStage": {
+    "ru": "Подготовка Java",
+    "en": "Preparing Java"
+  },
+  "clientStage": {
+    "ru": "Клиент Minecraft",
+    "en": "Minecraft client"
+  },
+  "loaderStage": {
+    "ru": "Установка загрузчика",
+    "en": "Installing mod loader"
+  },
+  "assetStage": {
+    "ru": "Проверка и загрузка файлов",
+    "en": "Verifying and downloading files"
+  },
+  "netWait": {
+    "ru": "Без новых данных",
+    "en": "No new data"
+  },
+  "seconds": {
+    "ru": "с",
+    "en": "s"
+  },
+  "retries": {
+    "ru": "Повторных попыток",
+    "en": "Retries"
+  },
+  "timeout": {
+    "ru": "Время ожидания истекло. Проверьте подключение и повторите попытку.",
+    "en": "Request timed out. Check your connection and retry."
+  },
+  "networkBytes": {
+    "ru": "Скачано",
+    "en": "Downloaded"
+  },
+  "filesCount": {
+    "ru": "Файлы",
+    "en": "Files"
+  },
+  "quickInstall": {
+    "ru": "Установить стабильную версию и обязательные зависимости",
+    "en": "Install the latest stable release and required dependencies"
+  },
+  "noStable": {
+    "ru": "Для этой сборки нет стабильной версии. Другие варианты доступны в «Версиях».",
+    "en": "No stable release matches this instance. Check Versions for other options."
+  },
+  "noStableDep": {
+    "ru": "Для обязательной зависимости нет подходящей стабильной версии. Сборка не изменена.",
+    "en": "A required dependency has no compatible stable release. The instance was left unchanged."
+  },
+  "dependencyCount": {
+    "ru": "Установлено зависимостей",
+    "en": "Dependencies installed"
+  },
+  "quickPending": {
+    "ru": "Установка…",
+    "en": "Installing…"
+  },
+  "quickComplete": {
+    "ru": "Готово",
+    "en": "Installed"
+  },
+  "officialSteps": {
+    "ru": "В Minecraft Launcher войди в Microsoft, открой Java Edition, выбери установку Bread и нажми «Играть». Игра использует скин выбранного аккаунта.",
+    "en": "Sign in with Microsoft in Minecraft Launcher, open Java Edition, select the Bread installation and press Play. Your active account's skin will be used."
+  },
+  "officialLink": {
+    "ru": "Добавить сборку и открыть",
+    "en": "Add instance and open"
+  },
+  "accountSkin": {
+    "ru": "Скин на Minecraft.net",
+    "en": "Skin on Minecraft.net"
+  },
+  "officialLinked": {
+    "ru": "В Java Edition выбери",
+    "en": "Select in Java Edition"
+  },
+  "closeOfficial": {
+    "ru": "Полностью закрой Minecraft Launcher и повтори. Если он свёрнут в трей, выбери «Выход».",
+    "en": "Quit Minecraft Launcher completely, including the system tray, then retry."
+  },
+  "firstRun": {
+    "ru": "Сначала открой официальный Minecraft Launcher, войди и выбери Java Edition. Закрой лаунчер и повтори.",
+    "en": "Open Minecraft Launcher, sign in and select Java Edition first. Quit the launcher, then retry."
+  },
+  "prepareFirst": {
+    "ru": "Сначала установи эту сборку в Bread. Открой «Сборки» и нажми «Установить».",
+    "en": "Install this instance in Bread first. Open Instances and click Install."
+  },
+  "profileFormat": {
+    "ru": "Формат файла установок неизвестен. Существующие установки сохранены.",
+    "en": "Unrecognized launcher profile format. Existing installations have been kept."
+  },
+  "profileConflict": {
+    "ru": "Обнаружена другая установка с тем же идентификатором. Существующие файлы сохранены.",
+    "en": "An installation with this ID already exists. Existing files were kept."
+  },
+  "officialLoader": {
+    "ru": "В официальный лаунчер можно добавить установленные сборки Vanilla и Fabric.",
+    "en": "Installed Vanilla and Fabric instances can be added to Minecraft Launcher."
+  },
+  "officialProfileHint": {
+    "ru": "При добавлении создаётся резервная копия списка установок. Пароли и токены остаются в Minecraft Launcher.",
+    "en": "A backup of the installation list is created. Passwords and tokens stay with Minecraft Launcher."
+  }
+}

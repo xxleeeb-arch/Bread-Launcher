@@ -1,0 +1,19 @@
+{
+  "enru": {
+    "vocab": {
+      "name": "https://model.invalid/vocab.enru.spm",
+      "expectedSha256Hash": "feca2d44f01b946c85faba3b15b5eb53344bec84cd14a1a4d4a82ddd774c5edd",
+      "size": 937157
+    },
+    "lex": {
+      "name": "https://model.invalid/lex.50.50.enru.s2t.bin",
+      "expectedSha256Hash": "7bd3e2c0a72286fe1f3da65c56c49a7cd77efa5f1d1a444e2a9e769480b96ff3",
+      "size": 3049096
+    },
+    "model": {
+      "name": "https://model.invalid/model.enru.intgemm.alphas.bin",
+      "expectedSha256Hash": "4a45186a93b8a2dd9301c66a3b3dad580b1bcfa74aadda583ca383f9fe0dea93",
+      "size": 17140836
+    }
+  }
+}

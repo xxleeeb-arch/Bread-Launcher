@@ -1,0 +1,13 @@
+namespace probe
+
+pub fn main() fails { std.sys.IoError, std.Malformed, std.sys.Nonzero } {
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        if args.len() != 3 { return }
+        let process = std.sys.Process.run(std.sys.command(args[1]))?
+        if process.stdout.is_empty() { return }
+        std.sys.write_text(args[2], args[0])?
+        let version = std.sys.Fs.read_text(args[2])?
+        std.sys.Stdio.write_out("Blood: $version")?
+    }
+}

@@ -1,0 +1,68 @@
+namespace bread
+
+// Most recently changed first. The last waiting job runs next.
+@derive(std.Json)
+priv struct Job { id: str, name: str, status: str }
+
+@derive(std.Json)
+priv struct QueueEdit { rows: Vec<Job>, next: Job }
+
+priv fn queue_edit(input: QueueEdit) -> str {
+    let n = input.next
+    if !valid_part(n.id) || n.name.trim().is_empty() { return "invalid" }
+    if n.status != "waiting" && n.status != "running" && n.status != "done" &&
+        n.status != "cancel" && n.status != "paused" && n.status != "error" {
+        return "action"
+    }
+    let prior = ""
+    let rows: Vec<Job> = []
+    if n.status != "cancel" { rows.push(n.clone()) }
+    for job in input.rows {
+        if job.id == n.id {
+            prior = job.status.clone()
+            continue
+        }
+        if n.status == "running" && job.status == "running" { return "busy" }
+        rows.push(job.clone())
+    }
+    // A duplicated user click cannot queue a second copy, move a job
+    // inside the FIFO or turn a running job back into a waiting one.
+    if n.status == "waiting" && (prior == "running" || prior == "waiting") {
+        return std.json.encode(input.rows)
+    }
+    if n.status == "done" && prior != "running" { return "cancelled" }
+    if n.status == "paused" && prior != "waiting" && prior != "running" { return "action" }
+    std.json.encode(rows)
+}
+
+priv fn recover_jobs(rows: Vec<Job>) -> Vec<Job> {
+    let out: Vec<Job> = []
+    let ids: Vec<str> = []
+    for job in rows {
+        if !valid_part(job.id) || ids.contains(job.id) { continue }
+        let status = match job.status {
+            "waiting" | "running" | "paused" => { "paused" }
+            "done" => { "done" }
+            _ => { "error" }
+        }
+        ids.push(job.id.clone())
+        out.push(Job { id: job.id.clone(), name: job.name.clone(), status })
+    }
+    out
+}
+
+test "only one job can own the installer" {
+    let a = Job { id: "java-21", name: "Java 21", status: "running" }
+    let b = Job { id: "java-25", name: "Java 25", status: "running" }
+    assert queue_edit(QueueEdit { rows: [a], next: b }) == "busy"
+}
+test "restart never resumes executable content without consent" {
+    let a = Job { id: "java-21", name: "Java 21", status: "running" }
+    let b = Job { id: "java-25", name: "Java 25", status: "waiting" }
+    let rows = recover_jobs([a.clone(), b, a])
+    assert rows.len() == 2 && rows[0].status == "paused" && rows[1].status == "paused"
+}
+test "a cancelled job must not be reported as done" {
+    let n = Job { id: "abc", name: "Instance", status: "done" }
+    assert queue_edit(QueueEdit { rows: [], next: n }) == "cancelled"
+}
