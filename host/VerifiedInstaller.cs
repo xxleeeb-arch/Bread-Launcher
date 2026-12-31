@@ -18,7 +18,9 @@ sealed class VerifiedInstaller(string directory,int parallel):ParallelGameInstal
             Check(Convert.ToHexString(await SHA1.HashDataAsync(f,ct)).Equals(hash,StringComparison.OrdinalIgnoreCase),"hash");
          }
          File.Move(temp,target,true);return;
-       }catch(HttpRequestException)when(attempt<2){await Task.Delay(500*(attempt+1),ct);}
+       }catch(Exception e)when(attempt<3&&!ct.IsCancellationRequested&&e is HttpRequestException or IOException or TaskCanceledException){
+          await Task.Delay(500*(1<<attempt),ct);
+       }
        finally{File.Delete(temp);}
     }
  }
