@@ -126,10 +126,9 @@ partial class Bread {
    var prm=MinecraftLauncherParameters.CreateDefault(new MinecraftPath(dir),Http);
    prm.VersionLoader=new LocalJsonVersionLoader(prm.MinecraftPath);
    var ext=DefaultFileExtractors.CreateDefault(Http,prm.RulesEvaluator,prm.JavaPathResolver);ext.Java=null;prm.FileExtractors=ext.ToExtractorCollection();
-   prm.GameInstaller=new VerifiedInstaller(dir,Math.Clamp(int.TryParse(settings.S("parallel"),out int n)?n:4,1,8));
+   var installer=new VerifiedInstaller(dir,Math.Clamp(int.TryParse(settings.S("parallel"),out int n)?n:4,1,8));
+   prm.GameInstaller=installer;
    var launch=new MinecraftLauncher(prm);
-   var timer=Stopwatch.StartNew();
-   launch.ByteProgressChanged+=(_,e)=>{if(timer.ElapsedMilliseconds>200)Progress(e.ProgressedBytes,e.TotalBytes,timer.ElapsedMilliseconds);};
    string profile,java;
    if(offline){
       Check(File.Exists(info),"offline");var r=JsonNode.Parse(File.ReadAllText(info));Check(r.S("game")==b.game&&r.S("loader")==b.loader&&r.S("build")==b.build,"offline");
@@ -138,15 +137,18 @@ partial class Bread {
      active=new();running=b.id;var ct=active.Token;
      try{
        await SetJob(b,"running");ct.ThrowIfCancellationRequested();
+       Stage("manifest");
        var m=await ValidateBuild(b);
        var meta=Safe(dir,$"versions/{b.game}/{b.game}.json");
        await Download(m.S("url"),meta,m.S("sha1"),ct);
        var v=JsonNode.Parse(File.ReadAllText(meta));Check(v["downloads"]?["client"]!=null,"game");
        if(v["assetIndex"] is JsonNode idx)await Download(idx.S("url"),Safe(dir,"assets/indexes/"+Key(idx.S("id"))+".json"),idx.S("sha1"),ct);
        var plan=await Core<string[]>("plan",b,v["javaVersion"].S("majorVersion") is {Length:>0} j?j:"8");
-       profile=plan[0];java=await CheckJava(b,int.Parse(plan[1]),ct);
+       Stage("java");profile=plan[0];java=await CheckJava(b,int.Parse(plan[1]),ct);
+       Stage("client");
        var baseJar=Safe(dir,$"versions/{b.game}/{b.game}.jar");
        await Download(v["downloads"]["client"].S("url"),baseJar,v["downloads"]["client"].S("sha1"),ct,(long?)v["downloads"]["client"]["size"]??0);
+       if(b.loader!="vanilla")Stage("loader");
        if(b.loader=="fabric"){
          var json=await Get($"https://meta.fabricmc.net/v2/versions/loader/{U(b.game)}/{U(b.build)}/profile/json",ct);
          Check(json.S("inheritsFrom")==b.game);profile=Key(json.S("id"));
@@ -163,10 +165,24 @@ partial class Bread {
          Check(proc.ExitCode==0,"loader");
          Check(File.Exists(Safe(dir,$"versions/{profile}/{profile}.json")),"loader");
        }
+       Stage("assets");
+       long sample=Environment.TickCount64,previous=0;
+       int retryCount=0;
+       installer.Report=(files,count,bytes,retries)=>{
+          long now=Environment.TickCount64;
+          if(ct.IsCancellationRequested||files!=count&&(files>0||bytes>0)&&now-sample<230&&retries==retryCount)return;
+          long speed=(bytes-previous)*1000/Math.Max(1,now-sample);
+          sample=now;previous=bytes;retryCount=retries;
+          AssetSample?.Invoke(files,count,bytes);
+          Send(new{progress=new{id=b.id,stage="assets",files,count,bytes,speed,retries}});
+       };
        await Task.Run(async()=>await launch.InstallAsync(profile,ct),ct);
        ct.ThrowIfCancellationRequested();
        Atomic(info,JsonSerializer.SerializeToUtf8Bytes(new{b.game,b.loader,b.build,profile,java}));await SetJob(b,"done");
-     }catch{if(!ct.IsCancellationRequested)await SetJob(b,"error");throw;}
+     }catch(Exception e){
+        if(!ct.IsCancellationRequested)await JobFailure(b.id,b.name,e);
+        throw;
+     }
      finally{active.Dispose();active=null;running=null;}
    }
    if(!play)return;
@@ -183,11 +199,17 @@ partial class Bread {
    try{await Task.WhenAll(Drain(game.StandardOutput),Drain(game.StandardError),game.WaitForExitAsync());Send(new{line="Exit "+game.ExitCode});}
    finally{Presence(null);WindowState=FormWindowState.Normal;}
  }
+ Action<int,int,long> AssetSample;
+ string stage;
+ void Stage(string name){
+   stage=name;lastProgress=0;
+   Send(new{progress=new{id=running,stage}});
+ }
  long lastProgress;
  void Progress(long bytes,long total,long ms){
    if(Environment.TickCount64-lastProgress<180&&bytes!=total)return;
    lastProgress=Environment.TickCount64;
-   Send(new{progress=new{bytes,total,speed=bytes*1000/Math.Max(1,ms)}});
+   Send(new{progress=new{id=running,stage,bytes,total,speed=bytes*1000/Math.Max(1,ms)}});
  }
  Task Download(string url,string path,string hash,CancellationToken ct,long expectedSize=0)=>
     Transfers.Fetch(Http,url,path,hash,expectedSize,Progress,ct);

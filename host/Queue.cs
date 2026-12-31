@@ -25,14 +25,18 @@ partial class Bread {
     await SetJob(new Job("java-"+major,"Java "+major,"waiting"));
     _=Pump();
  }
+ async Task JobFailure(string id,string name,Exception e){
+    await SetJob(new Job(id,name,"error"));
+    Send(new{jobError=new{id,reason=e is OperationCanceledException?"timeout":Error(e)}});
+ }
  async Task InstallJava(Job job,int major){
     active=new();running=job.id;
     try{
        await SetJob(job with{status="running"});
-       await Java(major,true,active.Token);
+       Stage("java");await Java(major,true,active.Token);
        active.Token.ThrowIfCancellationRequested();
        await SetJob(job with{status="done"});
-    }catch{if(!active.IsCancellationRequested)await SetJob(job with{status="error"});throw;}
+    }catch(Exception e){if(!active.IsCancellationRequested)await JobFailure(job.id,job.name,e);throw;}
     finally{active.Dispose();active=null;running=null;}
  }
  async Task Pump(){
