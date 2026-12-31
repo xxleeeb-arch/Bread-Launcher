@@ -23,6 +23,7 @@ static class Checks {
     payload[0]^=1;
     Check(!Bread.ValidSignature(new MemoryStream(payload),sig,key),"signature");
     Bread.TestStableSelection();
+    Bread.CheckOfficial(temp,b);
     Directory.Delete(temp);
  }
 }
@@ -80,10 +81,19 @@ partial class Bread {
              await Until("!!document.querySelector('.quickInstall')");
              for(int i=0;i<50&&await Js("[...document.querySelectorAll('.projectHeading img')].slice(0,6).every(i=>i.complete&&i.naturalWidth>0)")!="true";i++)await Task.Delay(200);
              await Capture("catalog");
+             Check(await Js("document.querySelector('[data-project=P7dR8mSH]').closest('.projectCard').querySelector('p').textContent.includes('Библиотека')")=="true","catalogTranslation");
+             if(Environment.GetCommandLineArgs().Contains("--translate")){
+                await Js("const tr=document.querySelector('main input[type=search]');tr.value='sophisticated backpacks';tr.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'}))");
+                await Until("!!document.querySelector('.projectDescription[data-language]')",200);
+                await Until("!!document.querySelector('.projectDescription[data-language=ru],.projectDescription[data-language=unavailable]')",1800);
+                await Capture("translated");
+                Check(await Js("!!document.querySelector('.projectDescription[data-language=ru]')")=="true","automaticTranslation");
+                report.Add("local translation passed");
+             }
              await Js("const search=document.querySelector('main input[type=search]');search.value='LambDynamicLights';search.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'}))");
              await Until("!!document.querySelector('[data-project=yBW8D80W]')");
              await Js("document.querySelector('[data-project=yBW8D80W]').click()");
-             await Until("!!document.querySelector('.installedBadge,.projectCard small:not([hidden])')",420);
+             await Until("!!document.querySelector('.installedBadge,.projectCard small:not([hidden])')",1800);
              await Capture("quick-installed");
              var index=JsonNode.Parse(File.ReadAllText(Path.Combine(Folder(Current),".bread-content.json")));
              foreach(var id in new[]{"yBW8D80W","P7dR8mSH"}){
@@ -92,6 +102,9 @@ partial class Bread {
              }
              Check(await Js("!!document.querySelector('.installedBadge')")=="true","badge");
              report.Add("quick install and required dependency passed");
+             await Js("document.querySelector('[data-route=\"8\"]').click()");
+             await Task.Delay(1500);
+             await Capture("account-link");
           }catch(Exception ex){report.Add(ex.ToString());Environment.ExitCode=1;}
           File.WriteAllLines("catalog-check.log",report);Close();return;
        }

@@ -1,5 +1,6 @@
 {
   "dependencies": {
+    "@browsermt/bergamot-translator": "0.4.9",
     "@fontsource-variable/roboto-flex": "6.0.1",
     "esbuild": "0.28.2",
     "liquid-glass-react": "1.1.1",

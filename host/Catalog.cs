@@ -27,13 +27,13 @@ partial class Bread {
          int cls=type switch{"mod"=>6,"resourcepack"=>12,"shader"=>6552,_=>4471};
          var filters=q.S("compatible")=="true"?"&gameVersion="+U(Current.game)+(type=="mod"?"&modLoaderType="+CurseLoader(Current):""):"";
          var rows=await CF($"mods/search?gameId=432&classId={cls}&searchFilter={query}&pageSize=12&index={page*12}&sortField={(sort=="downloads"?6:3)}&sortOrder=desc"+filters);
-         return rows.AsArray().Select(i=>new{id=i.S("id"),name=i.S("name"),description=i.S("summary"),image=i["logo"].S("thumbnailUrl")});
+         return rows.AsArray().Select(i=>new{id=i.S("id"),name=i.S("name"),slug=i.S("slug"),description=i.S("summary"),image=i["logo"].S("thumbnailUrl")});
        }
        var facets=new List<string[]>{new[]{"project_type:"+type}};
        if(q.S("compatible")=="true"){facets.Add(["versions:"+Current.game]);if(type=="mod")facets.Add(["categories:"+Current.loader]);}
        Check(sort is "downloads" or "updated" or "relevance" or "newest");
        var r=await Get(Mod+$"search?query={query}&index={sort}&offset={page*12}&limit=12&facets="+U(JsonSerializer.Serialize(facets)));
-       return r.A("hits").Select(i=>new{id=i.S("project_id"),name=i.S("title"),description=i.S("description"),image=i.S("icon_url")});
+       return r.A("hits").Select(i=>new{id=i.S("project_id"),name=i.S("title"),slug=i.S("slug"),description=i.S("description"),image=i.S("icon_url")});
     }
     if(op=="files"){
        var id=Key(value);

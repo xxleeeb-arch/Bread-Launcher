@@ -17,6 +17,10 @@ if(!$SkipRestore){
  dotnet restore host --locked-mode -r win-x64 -p:SelfContained=true
 }
 ./node_modules/.bin/esbuild.cmd ui/app.js --bundle --minify --outfile=web/bundle.js
+$translator="node_modules/@browsermt/bergamot-translator"
+New-Item -ItemType Directory -Force "web/worker" | Out-Null
+Copy-Item "$translator/translator.js" web/translator.js
+Copy-Item "$translator/worker/*" web/worker/
 foreach($l in "latin","cyrillic"){Copy-Item "node_modules/@fontsource-variable/roboto-flex/files/roboto-flex-$l-wght-normal.woff2" "web/$l.woff2"}
 foreach($lib in '@fontsource-variable/roboto-flex','skinview3d','skinview-utils','three','lucide','react','react-dom','scheduler','liquid-glass-react'){
   $name=$lib.Split('/')[-1]

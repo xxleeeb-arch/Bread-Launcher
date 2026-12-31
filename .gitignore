@@ -13,6 +13,8 @@ node_modules/
 *.dll
 *.pdb
 web/bundle*
+web/translator.js
+web/worker/
 web/*.woff2
 **/probe.txt
 

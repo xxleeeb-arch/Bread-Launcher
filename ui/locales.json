@@ -1,4 +1,9 @@
 {
+  "descriptionMissing": {"ru":"Автор не добавил описание.","en":"No description from the author."},
+  "translating": {"ru":"Готовим перевод…","en":"Preparing translation…"},
+  "translationFailed": {"ru":"Перевод недоступен.","en":"Translation unavailable."},
+  "showOriginal": {"ru":"Показать оригинал","en":"Show original"},
+  "localTranslation": {"ru":"Автоматический перевод на этом устройстве","en":"Translated on this device"},
   "signInWithMicrosoftFirst": {
     "ru": "Сначала войдите через Microsoft",
     "en": "Sign in with Microsoft first"
@@ -1204,16 +1209,16 @@
     "en": "Microsoft sign-in is not available yet"
   },
   "whyBlocked": {
-    "ru": "Для входа в Bread нужен одобренный Microsoft Client ID приложения. Вход в официальный Minecraft Launcher остаётся в нём и не переносится в Bread.",
-    "en": "Bread needs an approved Microsoft app client ID. Signing in to the official Minecraft Launcher does not sign you in to Bread."
+    "ru": "Для прямого входа приложение Bread должно получить одобрение Minecraft Services. До этого вход и проверка лицензии проходят в официальном лаунчере.",
+    "en": "Bread requires Minecraft Services approval for direct sign-in. Until then, use Minecraft Launcher for sign-in and license checks."
   },
   "officialHeading": {
-    "ru": "Играть в отдельном приложении",
-    "en": "Play in a separate app"
+    "ru": "Играть со своим аккаунтом и скином",
+    "en": "Play with your account and skin"
   },
   "officialIntro": {
-    "ru": "Откроется официальный лаунчер со своими сборками и аккаунтом.",
-    "en": "Opens the official launcher with its own installations and account."
+    "ru": "Закрой Minecraft Launcher перед добавлением. Bread создаст отдельную установку с папкой этой сборки. Моды, настройки и миры останутся общими.",
+    "en": "Close Minecraft Launcher before adding this instance. Bread will create an installation that uses this instance’s mods, settings and worlds."
   },
   "guestAccess": {
     "ru": "Без входа доступны сборки, каталог и редактор скинов.",
@@ -1260,8 +1265,8 @@
     "en": "No instances yet"
   },
   "loginDisabled": {
-    "ru": "Войти в Bread пока нельзя",
-    "en": "Bread sign-in is unavailable"
+    "ru": "Вход внутри Bread",
+    "en": "Sign-in inside Bread"
   },
   "otherInstances": {
     "ru": "Остальные сборки",
@@ -1366,5 +1371,49 @@
   "quickComplete": {
     "ru": "Готово",
     "en": "Installed"
+  },
+  "officialSteps": {
+    "ru": "В Minecraft Launcher войди в Microsoft, открой Java Edition, выбери установку Bread и нажми «Играть». Игра использует скин выбранного аккаунта.",
+    "en": "Sign in with Microsoft in Minecraft Launcher, open Java Edition, select the Bread installation and press Play. Your active account's skin will be used."
+  },
+  "officialLink": {
+    "ru": "Добавить сборку и открыть",
+    "en": "Add instance and open"
+  },
+  "accountSkin": {
+    "ru": "Скин на Minecraft.net",
+    "en": "Skin on Minecraft.net"
+  },
+  "officialLinked": {
+    "ru": "В Java Edition выбери",
+    "en": "Select in Java Edition"
+  },
+  "closeOfficial": {
+    "ru": "Полностью закрой Minecraft Launcher и повтори. Если он свёрнут в трей, выбери «Выход».",
+    "en": "Quit Minecraft Launcher completely, including the system tray, then retry."
+  },
+  "firstRun": {
+    "ru": "Сначала открой официальный Minecraft Launcher, войди и выбери Java Edition. Закрой лаунчер и повтори.",
+    "en": "Open Minecraft Launcher, sign in and select Java Edition first. Quit the launcher, then retry."
+  },
+  "prepareFirst": {
+    "ru": "Сначала установи эту сборку в Bread. Открой «Сборки» и нажми «Установить».",
+    "en": "Install this instance in Bread first. Open Instances and click Install."
+  },
+  "profileFormat": {
+    "ru": "Формат файла установок неизвестен. Существующие установки сохранены.",
+    "en": "Unrecognized launcher profile format. Existing installations have been kept."
+  },
+  "profileConflict": {
+    "ru": "Обнаружена другая установка с тем же идентификатором. Существующие файлы сохранены.",
+    "en": "An installation with this ID already exists. Existing files were kept."
+  },
+  "officialLoader": {
+    "ru": "В официальный лаунчер можно добавить установленные сборки Vanilla и Fabric.",
+    "en": "Installed Vanilla and Fabric instances can be added to Minecraft Launcher."
+  },
+  "officialProfileHint": {
+    "ru": "При добавлении создаётся резервная копия списка установок. Пароли и токены остаются в Minecraft Launcher.",
+    "en": "A backup of the installation list is created. Passwords and tokens stay with Minecraft Launcher."
   }
 }

@@ -1,3 +1,4 @@
+import {russianDescription} from "./descriptions"
 import {refreshGlass} from "./glass"
 import {sidebar} from "./sidebar"
 import L from "./locales.json"
@@ -10,7 +11,7 @@ function call(op,value="",extra={}){
  return new Promise((ok,no)=>{const id=String(++seq);waiting.set(id,{ok,no});api.postMessage({...extra,op,value,seq:id})})
 }
 function t(s){return s&&typeof s.ru==="string"?s[opts.lang==="en"?"en":"ru"]:s}
-const errors={noStable:L.noStable,noStableDep:L.noStableDep,timeout:L.timeout,size:L.sizeMismatch,http:L.transport,"http ":L.transport,"http Forbidden":L.notApproved,"http TooManyRequests":L.tooMany,"http Unauthorized":L.accountAction,MsalUiRequiredException:L.accountAction,login:L.signInWithMicrosoftFirst,client:L.signingInThroughBreadRequiresARegistered,clientId:L.enterAValidApplicationClientId,signedIn:L.signOutOfAllAccountsFirst,select:L.chooseAnInstance,game:L.gameVersionUnavailable,loader:L.loaderInstallationFailed,build:L.noCompatibleVersion,memory:L.checkRamAndWindowSize,flags:L.invalidJvmArguments,backup:L.noBackup,busy:L.anOperationIsInProgress,java:L.compatibleJavaNotFound,license:L.javaEditionEntitlementMissing,hash:L.checksumMismatch,signature:L.signatureNotVerified,subscribe:L.subscribeInSteamAndWaitForDownload,scene:L.useWallpaperEngineWindowForScenes,conflict:L.knownIncompatibility,source:L.noSupportedFileSource,dependencies:L.reviewDependenciesManually,offline:L.installOnlineFirst,expired:L.reconnectToRefreshLogin,path:L.unsupportedArchivePath,io:L.readOrWriteFailed,space:L.notEnoughSpace,format:L.unsupportedFormat,address:L.checkAddress,exists:L.folderAlreadyExists,invalid:L.checkInput,name:L.checkName,cancelled:L.stopped}
+const errors={closeOfficial:L.closeOfficial,firstRun:L.firstRun,prepareFirst:L.prepareFirst,profileFormat:L.profileFormat,profileConflict:L.profileConflict,officialLoader:L.officialLoader,noStable:L.noStable,noStableDep:L.noStableDep,timeout:L.timeout,size:L.sizeMismatch,http:L.transport,"http ":L.transport,"http Forbidden":L.notApproved,"http TooManyRequests":L.tooMany,"http Unauthorized":L.accountAction,MsalUiRequiredException:L.accountAction,login:L.signInWithMicrosoftFirst,client:L.signingInThroughBreadRequiresARegistered,clientId:L.enterAValidApplicationClientId,signedIn:L.signOutOfAllAccountsFirst,select:L.chooseAnInstance,game:L.gameVersionUnavailable,loader:L.loaderInstallationFailed,build:L.noCompatibleVersion,memory:L.checkRamAndWindowSize,flags:L.invalidJvmArguments,backup:L.noBackup,busy:L.anOperationIsInProgress,java:L.compatibleJavaNotFound,license:L.javaEditionEntitlementMissing,hash:L.checksumMismatch,signature:L.signatureNotVerified,subscribe:L.subscribeInSteamAndWaitForDownload,scene:L.useWallpaperEngineWindowForScenes,conflict:L.knownIncompatibility,source:L.noSupportedFileSource,dependencies:L.reviewDependenciesManually,offline:L.installOnlineFirst,expired:L.reconnectToRefreshLogin,path:L.unsupportedArchivePath,io:L.readOrWriteFailed,space:L.notEnoughSpace,format:L.unsupportedFormat,address:L.checkAddress,exists:L.folderAlreadyExists,invalid:L.checkInput,name:L.checkName,cancelled:L.stopped}
 function toast(text,bad=false){let n=$("#toast");n.textContent=text;n.hidden=false;n.classList.toggle("bad",bad);clearTimeout(toastTimer);toastTimer=setTimeout(()=>n.hidden=true,4700)}
 function fail(e){let s=String(e);toast(t(errors[s]||L.operationFailed)+(errors[s]?"":" · "+s),true)}
 api.addEventListener("message",({data:d})=>{
@@ -383,7 +384,10 @@ function catalog(){
        title.append(word)
      }
      const header=el("div","projectHeading",icon,title,install)
-     const item=card(header,txt(r.description),status,btn(L.versions,()=>project(r),ChevronRight))
+     const description=txt(r.description)
+     description.className="projectDescription"
+     if(opts.lang!=="en"&&params.type==="mod")russianDescription(description,r,call,t)
+     const item=card(header,description,status,btn(L.versions,()=>project(r),ChevronRight))
      item.classList.add("projectCard")
      return item
    }
@@ -475,10 +479,34 @@ function accounts(){
  const panel=card(h(t(state.client?L.breadLogin:L.loginDisabled)))
  if(state.client)panel.append(txt(t(L.signInThroughMicrosoftInYourBrowser)),row(btn(L.signInWithMicrosoft,async()=>{set(await call("login"));go(8)},UserRound,"primary")))
  else panel.append(txt(t(L.whyBlocked)),small(t(L.guestAccess)),row(btn(L.myInstances,()=>go(1),Boxes),btn(L.skinEditor,()=>go(3),Shirt)))
- main.append(panel)
- const official=card(h(t(L.officialHeading)),txt(t(L.officialIntro)))
- main.append(official)
- call("store","launcher").then(found=>{if(official.isConnected)official.append(row(btn(found?L.openMinecraftLauncher:L.downloadAtMinecraftNet,()=>call("store","launcher",{open:true}),ArrowUpRight,"external")))}).catch(fail)
+ const b=cur()
+ const official=card(h(t(L.officialHeading)))
+ const options=row(),notice=txt("")
+ notice.hidden=true;notice.setAttribute("role","status")
+ if(b){
+   official.append(row(picker(),small([b.game,b.loader,b.build].join(" "))))
+   if(["vanilla","fabric"].includes(b.loader)){
+     official.append(txt(t(L.officialIntro)))
+     options.append(btn(L.officialLink,async()=>{
+       try{
+          const name=await call("linkOfficial",b.id)
+          notice.textContent=t(L.officialLinked)+" · "+name
+          notice.hidden=false
+          toast(notice.textContent)
+          await call("store","launcher",{open:true})
+       }catch(e){
+          notice.textContent=t(errors[e]||L.operationFailed)
+          notice.hidden=false
+          if(!notice.isConnected)fail(e)
+       }
+     },Play,"primary"))
+   }else official.append(txt(t(L.officialLoader)))
+ }else options.append(btn(L.myInstances,()=>go(1),Boxes))
+ options.append(btn(L.accountSkin,()=>call("help","skin"),Shirt))
+ official.append(options,notice)
+ if(b&&["vanilla","fabric"].includes(b.loader))official.append(txt(t(L.officialSteps)),small(t(L.officialProfileHint)))
+ if(state.client)main.append(panel,official);else main.append(official,panel)
+ call("store","launcher").then(found=>{if(official.isConnected)options.append(btn(found?L.openMinecraftLauncher:L.downloadAtMinecraftNet,()=>call("store","launcher",{open:true}),ArrowUpRight,"external"))}).catch(fail)
  if(!state.managedClient&&!state.accounts.length){
    const id=input(state.clientId||"","text","Application (client) ID")
    const disclosure=el("details","card",el("summary","",t(L.developerAppRegistration)),

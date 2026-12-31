@@ -17,7 +17,7 @@ static class Transfers {
     return "";
  }
  internal static async Task Fetch(HttpClient client,string url,string path,string hash,long length,
-    Action<long,long,long> progress,CancellationToken ct){
+    Action<long,long,long> progress,CancellationToken ct,bool resumable=true){
     var uri=new Uri(url);
     Check(uri.Scheme=="https"&&uri.UserInfo==""&&Regex.IsMatch(hash,@"\A[0-9a-fA-F]+\z")&&hash.Length is 40 or 64 or 128,"hash");
     bool immutable=uri.Host=="piston-data.mojang.com"&&uri.AbsolutePath.StartsWith("/v1/objects/"+hash+"/",StringComparison.OrdinalIgnoreCase)&&length>0;
@@ -30,7 +30,7 @@ static class Transfers {
     Directory.CreateDirectory(Path.GetDirectoryName(path));
     var part=path+".partial";var marker=part+".etag";
     Resume saved=null;
-    if(File.Exists(part)&&File.Exists(marker)){
+    if(resumable&&File.Exists(part)&&File.Exists(marker)){
        try{saved=JsonSerializer.Deserialize<Resume>(File.ReadAllText(marker));}
        catch(JsonException){}
        if(saved==null||saved.Hash!=hash||saved.Length<=0||(length>0&&saved.Length!=length)||
@@ -56,7 +56,7 @@ static class Transfers {
                 useRanges=false;saved=null;continue;
              }
              res.EnsureSuccessStatusCode();
-             var validator=Validator(res,immutable);
+             var validator=resumable?Validator(res,immutable):"";
              var range=res.Content.Headers.ContentRange;
              var total=range?.Length??res.Content.Headers.ContentLength??length;
              if(res.StatusCode==HttpStatusCode.PartialContent){

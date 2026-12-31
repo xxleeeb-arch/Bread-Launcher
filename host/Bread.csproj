@@ -25,6 +25,7 @@
     <Content Include="../notices/*" Link="notices/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
     <Content Include="../out/workshop/25174154.jpg" Condition="'$(WorkshopBackground)' == 'true'" Link="web/swamp.jpg" CopyToOutputDirectory="Always" />
     <Content Include="../out/legal/*" Link="notices/%(Filename)%(Extension)" CopyToOutputDirectory="Always" />
+    <Content Include="../web/worker/*" Link="web/worker/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
     <Content Include="../web/*" Link="web/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
     <Content Include="../out/bread-core.exe" Link="bread-core.exe" CopyToOutputDirectory="PreserveNewest"/>
   </ItemGroup>

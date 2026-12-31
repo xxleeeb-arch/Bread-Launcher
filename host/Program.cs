@@ -94,6 +94,16 @@ partial class Bread:Form {
     ApplicationConfiguration.Initialize();
     Directory.CreateDirectory(Root);
     if(args.Contains("--verify")){Checks.Run().GetAwaiter().GetResult();return;}
+    if(args is ["--link-current"]){
+       try{
+          using var form=new Bread();
+          Task.Run(()=>form.LinkOfficial(form.Current.id)).GetAwaiter().GetResult();
+       }catch(Exception e){
+          Environment.ExitCode=2;
+          Save("link-failure.json",Error(e));
+       }
+       return;
+    }
     using var mutex=new Mutex(true,@"Local\BreadLauncher-"+(args.Contains("--smoke")?"Smoke":args.Contains("--packs")?"PackTests":args.Contains("--integration")?"Integration-"+Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Root.ToUpperInvariant()))):"Desktop"),out bool first);
     if(!first)return;
     if(args.Contains("--integration")){
@@ -108,6 +118,7 @@ partial class Bread:Form {
     Size=new Size(1190,756);MinimumSize=new(800,540);StartPosition=FormStartPosition.CenterScreen;
     Controls.Add(web);
     FormClosing+=(_,e)=>{
+       if(Environment.GetCommandLineArgs().Contains("--smoke"))return;
        if(dirty||busy)e.Cancel=MessageBox.Show(En?"Close with unsaved changes or unfinished operations?":"Есть несохранённые изменения или незавершённые операции. Закрыть?",Text,MessageBoxButtons.YesNo)!=DialogResult.Yes;
     };
     Resize+=(_,_)=>{if(web.CoreWebView2!=null)Send(new{hidden=WindowState==FormWindowState.Minimized});};
@@ -127,7 +138,7 @@ partial class Bread:Form {
          JsonNode q;
          try{q=JsonNode.Parse(e.WebMessageAsJson);if(q is not JsonObject)return;}catch{return;}
          var seq=q.S("seq");var op=q.S("op");
-         bool exclusive=op is "change" or "backup" or "restore" or "play" or "install" or "content" or "import" or "toggle" or "location" or "java" or "login" or "logout" or "client" or "profile" or "skin" or "cape" or "update" or "export";
+         bool exclusive=op is "linkOfficial" or "change" or "backup" or "restore" or "play" or "install" or "content" or "import" or "toggle" or "location" or "java" or "login" or "logout" or "client" or "profile" or "skin" or "cape" or "update" or "export";
          if(op=="install"&&busy&&lib.items.Any(b=>b.id==lib.selected)){
            if(running!=Current.id)await SetJob(Current,"waiting");
            Send(new{seq,value=State()});return;
@@ -138,6 +149,8 @@ partial class Bread:Form {
          catch(Exception ex){Send(new{seq,error=Error(ex)});}
          finally{if(exclusive){busy=false;_ = Pump();}}
        };
+       Directory.CreateDirectory(FileAt("language"));
+       w.SetVirtualHostNameToFolderMapping("model.invalid",FileAt("language"),CoreWebView2HostResourceAccessKind.Allow);
        w.Navigate(Origin+"index.html");
       }catch(Exception e){MessageBox.Show(e.Message,Text);Close();}
     };
@@ -161,11 +174,16 @@ partial class Bread:Form {
     switch(op){
       case "state":return State();
       case "dirty":dirty=q["value"].GetValue<bool>();break;
+      case "ruModel":
+        if(modelReady==null||modelReady.IsFaulted||modelReady.IsCanceled)modelReady=Task.Run(LoadModel);
+        await modelReady;return true;
+      case "linkOfficial":return await LinkOfficial(value);
       case "help":
         Open(value switch{
            "entra"=>"https://entra.microsoft.com/",
            "guide"=>En?"https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-register-app":"https://learn.microsoft.com/ru-ru/entra/identity-platform/quickstart-register-app",
            "review"=>"https://aka.ms/mce-reviewappid",
+           "skin"=>"https://www.minecraft.net/en-us/msaprofile/mygames/editskin",
            _=>throw new InvalidDataException("action")
         });break;
       case "client":SetClient(value.Trim());break;

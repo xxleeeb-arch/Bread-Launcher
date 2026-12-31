@@ -1,0 +1,7 @@
+@browsermt/bergamot-translator 0.4.9
+Unmodified browser module and WebAssembly worker distributed under MPL 2.0.
+Source: https://github.com/browsermt/bergamot-translator
+Package: https://registry.npmjs.org/@browsermt/bergamot-translator/-/bergamot-translator-0.4.9.tgz
+License: bergamot-MPL-2.0.txt
+English to Russian model downloaded on demand from the Bergamot registry:
+https://bergamot.s3.amazonaws.com/models/index.json
