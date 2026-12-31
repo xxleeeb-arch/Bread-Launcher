@@ -273,3 +273,20 @@ main.stack>.form{gap:18px}
 .liquid:not(.light) .material button[aria-pressed=false]{color:#e0e7ed}
 .liquid .ramBox input[type=range]{position:relative}
 @media(prefers-reduced-motion:reduce){.activeMarker{transition:none!important}}
+
+.resultsGrid{grid-template-columns:repeat(auto-fill,minmax(min(270px,100%),1fr))}
+.projectCard{container-type:inline-size;padding:16px;gap:14px}
+.projectCard>button{margin-top:auto}
+.projectHeading{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:44px}
+.projectHeading>.thumb,.projectHeading>svg{width:42px;height:42px;object-fit:contain}
+.projectHeading>strong{font-size:14px;line-height:1.3;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.projectHeading .quickInstall,.installedBadge{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:34px;padding:6px 9px;font-size:13px;line-height:1.2;border-radius:9px;white-space:nowrap}
+.projectHeading .quickInstall{background:color-mix(in srgb,var(--gold) 15%,var(--panel));border:1px solid color-mix(in srgb,var(--gold) 28%,transparent);color:var(--accent);font-weight:620}
+.projectHeading .quickInstall:hover:enabled{background:var(--gold);color:var(--ink)}
+.projectHeading .quickInstall[aria-busy=true]{opacity:.85}
+.projectHeading .quickInstall svg,.installedBadge svg{width:15px;height:15px;stroke-width:2.2}
+.installedBadge{color:#92e4af;background:#3fbe701a;font-weight:600}
+.light .installedBadge{color:#196534}
+.projectCard>small[role=status]{color:var(--accent)}
+@container(max-width:266px){.projectHeading{gap:8px}.projectHeading .quickInstall svg{display:none}}
+@container(max-width:216px){.projectHeading .quickInstall span{display:none}.projectHeading .quickInstall{width:36px}.projectHeading .quickInstall svg{display:block;width:17px;height:17px}}

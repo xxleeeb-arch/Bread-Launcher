@@ -1,11 +1,12 @@
 partial class Bread {
  const string Mod="https://api.modrinth.com/v2/";
  static string Curse=>string.IsNullOrWhiteSpace(CurseKey)?null:CurseKey;
- static async Task<JsonNode> CF(string url){
+ static async Task<JsonNode> CF(string url)=>(await CurseResponse(url))["data"];
+ static async Task<JsonNode> CurseResponse(string url){
     Check(!string.IsNullOrEmpty(Curse),"key");
     using var req=new HttpRequestMessage(HttpMethod.Get,"https://api.curseforge.com/v1/"+url);
     req.Headers.Add("x-api-key",Curse);using var res=await Http.SendAsync(req);
-    res.EnsureSuccessStatusCode();return JsonNode.Parse(await res.Content.ReadAsStringAsync())["data"];
+    res.EnsureSuccessStatusCode();return JsonNode.Parse(await res.Content.ReadAsStringAsync());
  }
  static string DirectoryFor(string type)=>type switch{"mod"=>"mods","resourcepack"=>"resourcepacks","shader"=>"shaderpacks","modpack"=>"packs",_=>throw new InvalidDataException("type")};
  static async Task<List<JsonNode>> Compatible(IEnumerable<JsonNode> candidates,Build b,string kind){
@@ -60,59 +61,91 @@ partial class Bread {
        var file=Safe(folder,"mods/"+value);Check(Path.GetFileName(value)==value&&(file.EndsWith(".jar")||file.EndsWith(".jar.disabled")));
        await Backup(b);File.Move(file,file.EndsWith(".jar")?file+".disabled":file[..^9]);return null;
     }
-    var dir=DirectoryFor(type);var stage=Path.Combine(Data,"staging",Guid.NewGuid().ToString("N"));
-    var filesToMove=new List<(string temp,string target,string old)>();
-    if(cf){
-       var selected=await CF("mods/"+Key(q.S("project"))+"/files/"+Key(value));
-       if(type=="modpack"){
-          var file=await CurseFile(selected,stage);
-          return await PreviewCursePack(file);
+    var quick=q.S("quick")=="true";
+    if(quick)Check(b.id==q.S("instance"),"select");
+    var optional=quick?new JsonArray():q.A("optional");
+    var projectId=Key(q.S("project"));
+    string installedVersion="";
+    DirectoryFor(type);var stage=Path.Combine(Data,"staging",Guid.NewGuid().ToString("N"));
+    try{return await InstallSelection();}
+    finally{
+       // Pack previews still need the staged archive for the user's import decision.
+       if(type!="modpack"&&Directory.Exists(stage)){
+          try{Directory.Delete(stage,true);}
+          catch(IOException){}
+          catch(UnauthorizedAccessException){}
        }
-       var files=await ResolveCurse([selected],b,index,stage,q.A("optional"));
-       foreach(var (temp,path,old) in files)filesToMove.Add((temp,Safe(folder,path),old==""?null:Safe(folder,old)));
-    }else{
-       var seen=new Dictionary<string,string>();var conflicts=new HashSet<string>();
-       async Task Resolve(JsonNode v,string kind){
-          var project=Key(v.S("project_id"));var id=Key(v.S("id"));
-          if(seen.TryGetValue(project,out var other)){Check(other==id,"conflict");return;}
-          Check(seen.Count<100&&(await Compatible([v],b,kind)).Count==1,"build");seen[project]=id;
-          var file=v.A("files").FirstOrDefault(f=>f.S("primary")=="true")??v.A("files").First();
-          var path=DirectoryFor(kind)+"/"+Filename(file.S("filename"));
-          var tmp=Safe(stage,path);var url=file.S("url");Check(new Uri(url).Host=="cdn.modrinth.com");
-          await Download(url,tmp,file["hashes"].S("sha512"),default);
-          if(kind=="modpack"){pending=tmp;return;}
-          var previous=index[project].S("path");
-          filesToMove.Add((tmp,Safe(folder,path),previous==""?null:Safe(folder,previous)));
-          var blocked=new JsonArray();
-          var decisions=await Core<JsonObject>("resolve",new{
-              relations=v.A("dependencies").Select(d=>new{project=d.S("project_id"),version=d.S("version_id"),kind=d.S("dependency_type")}),
-              optional=q.A("optional")});
-          Check(!(bool)decisions["missing"],"dependencies");
-          foreach(var bad in decisions.A("blocked")){conflicts.Add(bad.ToString());blocked.Add(bad.ToString());}
-          foreach(var d in decisions.A("install")){
-             var dp=d.S("project");var dv=d.S("version");
-             JsonNode dep=dv!=""?await Get(Mod+"version/"+Key(dv)):
-               (await Compatible((await Get(Mod+"project/"+Key(dp)+"/version")).AsArray(),b,"mod")).FirstOrDefault();
-             Check(dep!=null,"dependencies");await Resolve(dep,"mod");
-          }
-          index[project]=new JsonObject{["version"]=id,["path"]=path,["blocked"]=blocked,["hashes"]=file["hashes"].DeepClone(),["downloads"]=new JsonArray(url),["fileSize"]=file["size"].DeepClone()};
-       }
-       var chosen=await Get(Mod+"version/"+Key(value));
-       Check(chosen.S("project_id")==q.S("project"),"invalid");
-       var project=await Get(Mod+"project/"+Key(q.S("project")));Check(project.S("project_type")==type,"type");
-       await Resolve(chosen,type);if(type=="modpack")return await Preview(pending);
-       foreach(var pair in index)foreach(var id in pair.Value.A("blocked"))conflicts.Add(id.ToString());
-       Check(!conflicts.Any(index.ContainsKey),"conflict");
     }
-    await Backup(b);
-    try{
-      foreach(var (temp,target,old) in filesToMove){
-         if(old!=null&&old!=target&&File.Exists(old))File.Delete(old);
-         Directory.CreateDirectory(Path.GetDirectoryName(target));File.Move(temp,target,true);
-      }
-      Atomic(db,JsonSerializer.SerializeToUtf8Bytes(index));
-    }catch{await Restore(b);throw;}
-    return new{count=filesToMove.Count};
+    async Task<object> InstallSelection(){
+       var filesToMove=new List<(string temp,string target,string old)>();
+       if(cf){
+          JsonNode selected;
+          if(quick){
+             var meta=await CF("mods/"+projectId);
+             Check(meta.S("gameId")=="432"&&CurseKind(meta)==type,"type");
+             selected=await CurseRelease(projectId,b,type);
+             Check(selected!=null,"noStable");
+          }else selected=await CF("mods/"+projectId+"/files/"+Key(value));
+          Check(selected.S("modId")==projectId,"invalid");
+          installedVersion=selected.S("displayName");
+          if(type=="modpack"){
+             var file=await CurseFile(selected,stage);
+             return await PreviewCursePack(file);
+          }
+          var files=await ResolveCurse([selected],b,index,stage,optional,quick);
+          foreach(var (temp,path,old) in files)filesToMove.Add((temp,Safe(folder,path),old==""?null:Safe(folder,old)));
+       }else{
+          var seen=new Dictionary<string,string>();var conflicts=new HashSet<string>();
+          async Task Resolve(JsonNode v,string kind){
+             var project=Key(v.S("project_id"));var id=Key(v.S("id"));
+             if(seen.TryGetValue(project,out var other)){Check(other==id,"conflict");return;}
+             Check(seen.Count<100&&(await Compatible([v],b,kind)).Count==1,"build");seen[project]=id;
+             var file=v.A("files").FirstOrDefault(f=>f.S("primary")=="true")??v.A("files").First();
+             var path=DirectoryFor(kind)+"/"+Filename(file.S("filename"));
+             var tmp=Safe(stage,path);var url=file.S("url");Check(new Uri(url).Host=="cdn.modrinth.com");
+             await Download(url,tmp,file["hashes"].S("sha512"),default);
+             if(kind=="modpack"){pending=tmp;return;}
+             var previous=index[project].S("path");
+             filesToMove.Add((tmp,Safe(folder,path),previous==""?null:Safe(folder,previous)));
+             var blocked=new JsonArray();
+             var decisions=await Core<JsonObject>("resolve",new{
+                 relations=v.A("dependencies").Select(d=>new{project=d.S("project_id"),version=d.S("version_id"),kind=d.S("dependency_type")}),
+                 optional});
+             Check(!(bool)decisions["missing"],"dependencies");
+             foreach(var bad in decisions.A("blocked")){conflicts.Add(bad.ToString());blocked.Add(bad.ToString());}
+             foreach(var d in decisions.A("install")){
+                var dp=d.S("project");var dv=d.S("version");
+                if(dv==""&&seen.ContainsKey(dp))continue;
+                JsonNode dep=dv!=""?await Get(Mod+"version/"+Key(dv)):
+                  quick?await ModrinthRelease(dp,b,"mod"):
+                  (await Compatible((await Get(Mod+"project/"+Key(dp)+"/version")).AsArray(),b,"mod")).FirstOrDefault();
+                Check(dep!=null,quick?"noStableDep":"dependencies");
+                Check(dp==""||dep.S("project_id")==dp,"dependencies");
+                if(quick)Check(Stable(dep,false),"noStableDep");
+                await Resolve(dep,"mod");
+             }
+             index[project]=new JsonObject{["version"]=id,["path"]=path,["blocked"]=blocked,["hashes"]=file["hashes"].DeepClone(),["downloads"]=new JsonArray(url),["fileSize"]=file["size"].DeepClone()};
+          }
+          var project=await Get(Mod+"project/"+projectId);Check(project.S("project_type")==type,"type");
+          if(quick)Check(project.S("client_side")!="unsupported","noStable");
+          var chosen=quick?await ModrinthRelease(projectId,b,type):await Get(Mod+"version/"+Key(value));
+          Check(chosen!=null,"noStable");
+          Check(chosen.S("project_id")==projectId,"invalid");
+          installedVersion=chosen.S("version_number");
+          await Resolve(chosen,type);if(type=="modpack")return await Preview(pending);
+          foreach(var pair in index)foreach(var id in pair.Value.A("blocked"))conflicts.Add(id.ToString());
+          Check(!conflicts.Any(index.ContainsKey),"conflict");
+       }
+       await Backup(b);
+       try{
+         foreach(var (temp,target,old) in filesToMove){
+            if(old!=null&&old!=target&&File.Exists(old))File.Delete(old);
+            Directory.CreateDirectory(Path.GetDirectoryName(target));File.Move(temp,target,true);
+         }
+         Atomic(db,JsonSerializer.SerializeToUtf8Bytes(index));
+       }catch{await Restore(b);throw;}
+       return new{count=filesToMove.Count,version=installedVersion};
+    }
  }
  string pending,pendingHash;
  static JsonNode Index(ZipArchive zip){

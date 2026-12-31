@@ -23,7 +23,7 @@ partial class Bread {
     }else await Download(file.S("downloadUrl"),temp,hash,default);
     return temp;
  }
- async Task<List<(string temp,string path,string old)>> ResolveCurse(IEnumerable<JsonNode> initial,Build b,JsonObject index,string stage,JsonArray optional){
+ async Task<List<(string temp,string path,string old)>> ResolveCurse(IEnumerable<JsonNode> initial,Build b,JsonObject index,string stage,JsonArray optional,bool stableOnly=false){
     var queue=new Queue<JsonNode>(initial);var seen=new Dictionary<string,string>();var conflicts=new HashSet<string>();
     var files=new List<(string,string,string)>();
     while(queue.TryDequeue(out var file)){
@@ -41,8 +41,9 @@ partial class Bread {
        foreach(var dep in deps.A("install")){
           var key=Key(dep.S("project"));
           if(seen.ContainsKey(key)||queue.Any(x=>x.S("modId")==key))continue;
-          var match=(await CF($"mods/{key}/files?gameVersion={U(b.game)}&modLoaderType={CurseLoader(b)}&pageSize=50")).AsArray().FirstOrDefault(f=>CurseCompatible(f,b));
-          Check(match!=null,"dependencies");queue.Enqueue(match);
+          var match=stableOnly?await CurseRelease(key,b,CurseKind(await CF("mods/"+key))):
+             (await CF($"mods/{key}/files?gameVersion={U(b.game)}&modLoaderType={CurseLoader(b)}&pageSize=50")).AsArray().FirstOrDefault(f=>CurseCompatible(f,b));
+          Check(match!=null,stableOnly?"noStableDep":"dependencies");queue.Enqueue(match);
        }
        var previous=index["cf:"+id].S("path");
        index["cf:"+id]=new JsonObject{["version"]=version,["path"]=path,["blocked"]=deps["blocked"].DeepClone()};

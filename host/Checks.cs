@@ -22,10 +22,33 @@ static class Checks {
     Check(!Bread.ValidSignature(new MemoryStream(payload),sig,null),"signature");
     payload[0]^=1;
     Check(!Bread.ValidSignature(new MemoryStream(payload),sig,key),"signature");
+    Bread.TestStableSelection();
     Directory.Delete(temp);
  }
 }
 partial class Bread {
+ internal static void TestStableSelection(){
+    var releases=JsonNode.Parse("""
+    [
+      {"id":"older","version_type":"release","status":"listed","date_published":"2025-01-01","files":[{}]},
+      {"id":"beta","version_type":"beta","status":"listed","date_published":"2026-05-01","files":[{}]},
+      {"id":"preview","version_type":"release","status":"listed","version_number":"1.8.14-beta.1+1.21.1","date_published":"2026-05-02","files":[{}]},
+      {"id":"newer","version_type":"release","status":"listed","version_number":"1.8.8+1.21.1","date_published":"2026-02-01","files":[{}]},
+      {"id":"hidden","version_type":"release","status":"archived","date_published":"2026-06-01","files":[{}]}
+    ]
+    """).AsArray();
+    Check(NewestStable(releases,false).S("id")=="newer","stable");
+    Check(NewestStable(releases.Skip(1).Take(2),false)==null,"preview");
+    var curse=JsonNode.Parse("""
+    [
+      {"id":1,"releaseType":1,"fileDate":"2025-02-02","isAvailable":true},
+      {"id":2,"releaseType":2,"fileDate":"2026-01-02","isAvailable":true},
+      {"id":3,"releaseType":1,"fileDate":"2026-02-01","isAvailable":false},
+      {"id":4,"releaseType":1,"fileDate":"2026-02-02","isAvailable":true,"displayName":"Test RC2"}
+    ]
+    """).AsArray();
+    Check(NewestStable(curse,true).S("id")=="1","stable");
+ }
  async Task SelfTest(){
     if(!Environment.GetCommandLineArgs().Contains("--smoke")){Presence(null);return;}
     var report=new List<string>{"Ready "+clock.ElapsedMilliseconds+" ms",web.CoreWebView2.Environment.BrowserVersionString};
@@ -42,6 +65,36 @@ partial class Bread {
        }
     }
     try{
+       if(Environment.GetCommandLineArgs().Contains("--quick")){
+          try{
+             if(lib.items.Length==0){
+                var build=new Build("","Fabric 1.21.1","1.21.1","fabric","0.20.1",2048,1024,640,"","");
+                await Change("create",new JsonObject{["item"]=JsonSerializer.SerializeToNode(build)});
+                web.CoreWebView2.Reload();return;
+             }
+             async Task Until(string js,int ticks=150){
+                for(int i=0;i<ticks;i++){if(await Js(js)=="true")return;await Task.Delay(200);}
+                throw new Exception("Timed out "+js+" "+await Js("document.querySelector('main').innerText.slice(0,450)"));
+             }
+             await Js("document.querySelector('[data-route=\"2\"]').click()");
+             await Until("!!document.querySelector('.quickInstall')");
+             for(int i=0;i<50&&await Js("[...document.querySelectorAll('.projectHeading img')].slice(0,6).every(i=>i.complete&&i.naturalWidth>0)")!="true";i++)await Task.Delay(200);
+             await Capture("catalog");
+             await Js("const search=document.querySelector('main input[type=search]');search.value='LambDynamicLights';search.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'}))");
+             await Until("!!document.querySelector('[data-project=yBW8D80W]')");
+             await Js("document.querySelector('[data-project=yBW8D80W]').click()");
+             await Until("!!document.querySelector('.installedBadge,.projectCard small:not([hidden])')",420);
+             await Capture("quick-installed");
+             var index=JsonNode.Parse(File.ReadAllText(Path.Combine(Folder(Current),".bread-content.json")));
+             foreach(var id in new[]{"yBW8D80W","P7dR8mSH"}){
+                var path=index[id].S("path");Check(path.StartsWith("mods/")&&File.Exists(Safe(Folder(Current),path)),id);
+                report.Add("installed "+path);
+             }
+             Check(await Js("!!document.querySelector('.installedBadge')")=="true","badge");
+             report.Add("quick install and required dependency passed");
+          }catch(Exception ex){report.Add(ex.ToString());Environment.ExitCode=1;}
+          File.WriteAllLines("catalog-check.log",report);Close();return;
+       }
        if(Environment.GetCommandLineArgs().Contains("--rail-check")){
          var w=await Js("document.querySelector('aside').offsetWidth");
          Check(w=="246"&&Preferences.Load().S("sidebar")==w,"reload");

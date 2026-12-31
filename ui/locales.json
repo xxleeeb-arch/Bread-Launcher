@@ -1342,5 +1342,29 @@
   "filesCount": {
     "ru": "Файлы",
     "en": "Files"
+  },
+  "quickInstall": {
+    "ru": "Установить стабильную версию и обязательные зависимости",
+    "en": "Install the latest stable release and required dependencies"
+  },
+  "noStable": {
+    "ru": "Для этой сборки нет стабильной версии. Другие варианты доступны в «Версиях».",
+    "en": "No stable release matches this instance. Check Versions for other options."
+  },
+  "noStableDep": {
+    "ru": "Для обязательной зависимости нет подходящей стабильной версии. Сборка не изменена.",
+    "en": "A required dependency has no compatible stable release. The instance was left unchanged."
+  },
+  "dependencyCount": {
+    "ru": "Установлено зависимостей",
+    "en": "Dependencies installed"
+  },
+  "quickPending": {
+    "ru": "Установка…",
+    "en": "Installing…"
+  },
+  "quickComplete": {
+    "ru": "Готово",
+    "en": "Installed"
   }
 }

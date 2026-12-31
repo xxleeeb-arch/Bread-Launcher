@@ -1,7 +1,7 @@
 import {refreshGlass} from "./glass"
 import {sidebar} from "./sidebar"
 import L from "./locales.json"
-import {createElement,House,Boxes,Compass,Shirt,Server,Users,Newspaper,Download,Settings,Terminal,UserRound,Play,Plus,ChevronRight,Folder,Box,ArrowLeft,Search,SlidersHorizontal,CloudDownload,Monitor,Sun,Moon,Copy,Star,Trash2,ArrowUpRight,RefreshCw,ChevronDown,Image as ImageIcon,Palette,PackageOpen,Layers,HardDrive,Shield,Ellipsis} from "lucide"
+import {createElement,Check,House,Boxes,Compass,Shirt,Server,Users,Newspaper,Download,Settings,Terminal,UserRound,Play,Plus,ChevronRight,Folder,Box,ArrowLeft,Search,SlidersHorizontal,CloudDownload,Monitor,Sun,Moon,Copy,Star,Trash2,ArrowUpRight,RefreshCw,ChevronDown,Image as ImageIcon,Palette,PackageOpen,Layers,HardDrive,Shield,Ellipsis} from "lucide"
 import {editor} from "./skins"
 const $=q=>document.querySelector(q),main=$("main"),aside=$("aside")
 let state,opts={},route=0,tick=0,toastTimer,dispose,seq=0,live=[],active,hidden=false
@@ -10,7 +10,7 @@ function call(op,value="",extra={}){
  return new Promise((ok,no)=>{const id=String(++seq);waiting.set(id,{ok,no});api.postMessage({...extra,op,value,seq:id})})
 }
 function t(s){return s&&typeof s.ru==="string"?s[opts.lang==="en"?"en":"ru"]:s}
-const errors={timeout:L.timeout,size:L.sizeMismatch,http:L.transport,"http ":L.transport,"http Forbidden":L.notApproved,"http TooManyRequests":L.tooMany,"http Unauthorized":L.accountAction,MsalUiRequiredException:L.accountAction,login:L.signInWithMicrosoftFirst,client:L.signingInThroughBreadRequiresARegistered,clientId:L.enterAValidApplicationClientId,signedIn:L.signOutOfAllAccountsFirst,select:L.chooseAnInstance,game:L.gameVersionUnavailable,loader:L.loaderInstallationFailed,build:L.noCompatibleVersion,memory:L.checkRamAndWindowSize,flags:L.invalidJvmArguments,backup:L.noBackup,busy:L.anOperationIsInProgress,java:L.compatibleJavaNotFound,license:L.javaEditionEntitlementMissing,hash:L.checksumMismatch,signature:L.signatureNotVerified,subscribe:L.subscribeInSteamAndWaitForDownload,scene:L.useWallpaperEngineWindowForScenes,conflict:L.knownIncompatibility,source:L.noSupportedFileSource,dependencies:L.reviewDependenciesManually,offline:L.installOnlineFirst,expired:L.reconnectToRefreshLogin,path:L.unsupportedArchivePath,io:L.readOrWriteFailed,space:L.notEnoughSpace,format:L.unsupportedFormat,address:L.checkAddress,exists:L.folderAlreadyExists,invalid:L.checkInput,name:L.checkName,cancelled:L.stopped}
+const errors={noStable:L.noStable,noStableDep:L.noStableDep,timeout:L.timeout,size:L.sizeMismatch,http:L.transport,"http ":L.transport,"http Forbidden":L.notApproved,"http TooManyRequests":L.tooMany,"http Unauthorized":L.accountAction,MsalUiRequiredException:L.accountAction,login:L.signInWithMicrosoftFirst,client:L.signingInThroughBreadRequiresARegistered,clientId:L.enterAValidApplicationClientId,signedIn:L.signOutOfAllAccountsFirst,select:L.chooseAnInstance,game:L.gameVersionUnavailable,loader:L.loaderInstallationFailed,build:L.noCompatibleVersion,memory:L.checkRamAndWindowSize,flags:L.invalidJvmArguments,backup:L.noBackup,busy:L.anOperationIsInProgress,java:L.compatibleJavaNotFound,license:L.javaEditionEntitlementMissing,hash:L.checksumMismatch,signature:L.signatureNotVerified,subscribe:L.subscribeInSteamAndWaitForDownload,scene:L.useWallpaperEngineWindowForScenes,conflict:L.knownIncompatibility,source:L.noSupportedFileSource,dependencies:L.reviewDependenciesManually,offline:L.installOnlineFirst,expired:L.reconnectToRefreshLogin,path:L.unsupportedArchivePath,io:L.readOrWriteFailed,space:L.notEnoughSpace,format:L.unsupportedFormat,address:L.checkAddress,exists:L.folderAlreadyExists,invalid:L.checkInput,name:L.checkName,cancelled:L.stopped}
 function toast(text,bad=false){let n=$("#toast");n.textContent=text;n.hidden=false;n.classList.toggle("bad",bad);clearTimeout(toastTimer);toastTimer=setTimeout(()=>n.hidden=true,4700)}
 function fail(e){let s=String(e);toast(t(errors[s]||L.operationFailed)+(errors[s]?"":" · "+s),true)}
 api.addEventListener("message",({data:d})=>{
@@ -350,7 +350,46 @@ function catalog(){
      },Download,"primary")),...file.optional.map(dep=>check(t(L.optional)+" · "+dep,false,x=>x?optional.add(dep):optional.delete(dep)))))
     }
    }
-   results.replaceChildren(grid(...rows.map(r=>card(row(r.image&&img(r.image),el("strong","grow",r.name)),txt(r.description),btn(L.versions,()=>project(r),ChevronRight)))))
+   const target=cur()
+   function projectCard(r){
+     const status=small("")
+     status.hidden=true;status.setAttribute("role","status")
+     const install=btn(L.install,async()=>{
+       status.hidden=true
+       const caption=install.querySelector("span")
+       caption.textContent=t(L.quickPending)
+       try{
+         const result=await call("content","",{...params,project:r.id,instance:target.id,quick:true})
+         if(result?.build){await preview(result);return}
+         if(!result)return
+         const details=[r.name,result.version,result.count>1?t(L.dependencyCount)+" · "+(result.count-1):""].filter(Boolean).join("  ·  ")
+         const done=el("span","installedBadge",createElement(Check),t(L.quickComplete))
+         done.title=details;done.setAttribute("role","status")
+         install.replaceWith(done)
+         toast(t(L.installed)+" · "+details)
+       }catch(e){
+         status.textContent=t(errors[e]||L.operationFailed);status.hidden=false
+         if(!status.isConnected)fail(e)
+       }finally{caption.textContent=t(L.install)}
+     },Download,"quickInstall")
+     install.title=t(L.quickInstall)+" · "+target.name+" · "+target.game+" / "+target.loader
+     install.setAttribute("aria-label",t(L.install)+" "+r.name)
+     install.dataset.project=r.id
+     const icon=r.image?img(r.image):createElement(PackageOpen)
+     const title=el("strong","")
+     title.title=r.name
+     for(const word of r.name.split(/(?<=[a-z])(?=[A-Z][a-z])/)){
+       if(title.childNodes.length)title.append(el("wbr"))
+       title.append(word)
+     }
+     const header=el("div","projectHeading",icon,title,install)
+     const item=card(header,txt(r.description),status,btn(L.versions,()=>project(r),ChevronRight))
+     item.classList.add("projectCard")
+     return item
+   }
+   const cards=grid(...rows.map(projectCard))
+   cards.classList.add("resultsGrid")
+   results.replaceChildren(cards)
    if(!rows.length)results.append(txt(t(L.noResults)))
    results.append(bar(pageNo>0&&btn(L.back,()=>find(pageNo-1)),String(pageNo+1),rows.length===12&&btn(L.next,()=>find(pageNo+1))))
  }

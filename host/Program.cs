@@ -14,7 +14,8 @@ record Build(string id,string name,string game,string loader,string build,int ra
 record Library(Build[] items,string selected);
 static class Store {
  public static readonly string Bin=AppContext.BaseDirectory;
- public static readonly string Root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),Environment.GetCommandLineArgs().Contains("--packs")?Path.Combine(Environment.CurrentDirectory,"pack-data"):Environment.GetCommandLineArgs().Contains("--integration")?Path.Combine(Environment.CurrentDirectory,"integration-data"):Environment.GetCommandLineArgs().Contains("--smoke")?"BreadLauncher-Smoke":"BreadLauncher");
+ public static readonly string Root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),Environment.GetCommandLineArgs().Contains("--packs")?Path.Combine(Environment.CurrentDirectory,"pack-data"):Environment.GetCommandLineArgs().Contains("--integration")?Path.Combine(Environment.CurrentDirectory,"integration-data"):Environment.GetCommandLineArgs().Contains("--smoke")?
+    (Environment.GetCommandLineArgs().Contains("--quick")?Path.Combine(Environment.CurrentDirectory,"catalog-check",Guid.NewGuid().ToString("N")):"BreadLauncher-Smoke"):"BreadLauncher");
  public static readonly HttpClient Http=new(){Timeout=TimeSpan.FromSeconds(90)};
  public static readonly string CurseKey=Environment.GetEnvironmentVariable("BREAD_CURSEFORGE_KEY");
  static Store(){
