@@ -16,6 +16,8 @@
 - Проверьте контрольные суммы из `SHA256SUMS.txt`. Сборка для проверки пока без подписи Authenticode. Не отключайте защиту Windows.
 - Нужен [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/), обычно уже установленный в Windows 11.
 
+Потяните за правый край боковой панели, чтобы изменить ширину. При сужении останутся только значки. Двойным щелчком по краю можно вернуть исходную ширину. С клавиатуры выберите разделитель через Tab и используйте ← и →, с Shift шаг увеличится. Enter сбрасывает ширину, Escape отменяет перетаскивание.
+
 ## Первые шаги
 
 1. В «Сборках» создайте профиль. Выберите канал, Minecraft и загрузчик. Для теста подойдёт Vanilla 1.21.1. Кнопка «Установить» скачивает клиент, Java и библиотеки без входа. Прогресс виден в «Загрузках».
@@ -52,6 +54,10 @@ Start-Process ./Bread.exe -ArgumentList '--smoke' -Wait -PassThru
 Start-Process ./Bread.exe -ArgumentList '--integration --packs' -Wait -PassThru
 Start-Process ./Bread.exe -ArgumentList '--integration' -Wait -PassThru
 Start-Process ./Bread.exe -ArgumentList '--integration --loaders' -Wait -PassThru
+Start-Process ./Bread.exe -ArgumentList '--integration --versions' -Wait -PassThru
+Start-Process ./Bread.exe -ArgumentList '--smoke --rail-save' -Wait -PassThru
+Start-Process ./Bread.exe -ArgumentList '--smoke --rail-check' -Wait -PassThru
+dotnet run --project ../tests/Transfers -c Release
 ```
 
 Для тестов коды завершения должны быть равны 0. В `out` сохраняются `smoke.log`, снимки, `packs.log` и `integration.log`. UI-тест использует отдельный профиль. Интеграционные тесты используют отдельные `pack-data` и `integration-data`, реальные сети и несколько гигабайт места. Сначала установите Vanilla через `--integration`. Проверка загрузчиков повторно использует её файлы. Ни один тест не подставляет чужой аккаунт и не подтверждает запуск лицензированной игры без пользователя.
