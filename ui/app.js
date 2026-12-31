@@ -1,5 +1,6 @@
+import {sidebar} from "./sidebar"
 import L from "./locales.json"
-import {createElement,House,Boxes,Compass,Shirt,Server,Users,Newspaper,Download,Settings,Terminal,UserRound,Play,Plus,ChevronRight,Folder,Box,ArrowLeft,Search,SlidersHorizontal,CloudDownload,Monitor,Sun,Moon,Copy,Star,Trash2,ArrowUpRight,RefreshCw,Wheat,Palette} from "lucide"
+import {createElement,House,Boxes,Compass,Shirt,Server,Users,Newspaper,Download,Settings,Terminal,UserRound,Play,Plus,ChevronRight,Folder,Box,ArrowLeft,Search,SlidersHorizontal,CloudDownload,Monitor,Sun,Moon,Copy,Star,Trash2,ArrowUpRight,RefreshCw,ChevronDown,Image as ImageIcon,Palette,PackageOpen,Layers,HardDrive,Shield,Ellipsis} from "lucide"
 import {editor} from "./skins"
 const $=q=>document.querySelector(q),main=$("main"),aside=$("aside")
 let state,opts={},route=0,tick=0,toastTimer,dispose,seq=0,live=[],active,hidden=false
@@ -14,7 +15,7 @@ function fail(e){let s=String(e);toast(t(errors[s]||L.operationFailed)+(errors[s
 api.addEventListener("message",({data:d})=>{
  if(d.seq){let p=waiting.get(d.seq);waiting.delete(d.seq);if(p)d.error?p.no(d.error):p.ok(d.value)}
  if(d.message)fail(d.message)
- if(d.queue){if(!state)return;let next=d.queue.find(j=>j.status==="running")?.id;if(next!==state.queue.find(j=>j.status==="running")?.id)active=null;state.queue=d.queue;if(route===7)downloads();let tag=$("#queue");if(tag)tag.textContent=summary()}
+ if(d.queue){if(!state)return;let next=d.queue.find(j=>j.status==="running")?.id;if(next!==state.queue.find(j=>j.status==="running")?.id)active=null;state.queue=d.queue;if(route===7)downloads();counts()}
  if(d.progress){active=d.progress;showProgress()}
  if(d.line){live.push(d.line);if(live.length>300)live.shift();let log=$("#live");if(log)log.textContent=live.join("\n")}
  if(d.offline)toast(t(L.offlineCached))
@@ -54,14 +55,18 @@ function lens(){
  g.putImageData(buf,0,0);$("#lens").setAttribute("href",c.toDataURL())
 }
 lens()
+const resizeSidebar=sidebar(aside,()=>opts,()=>save().catch(fail),t)
 function apply(){
+ resizeSidebar()
  const b=document.body,light=opts.theme==="light"||opts.theme==="system"&&matchMedia("(prefers-color-scheme:light)").matches
  document.documentElement.lang=opts.lang||"ru"
  b.classList.toggle("light",!!light);b.classList.toggle("glass",opts.glass!==false);b.classList.toggle("reduce",opts.motion==="reduce")
  const prop=(k,v)=>b.style.setProperty("--"+k,v),g=Number(opts.strength??65)
  b.classList.toggle("low",!!opts.low)
  $("#bend").setAttribute("scale",g*.38)
- prop("gold",opts.color||"#ffb74b");prop("ink",parseInt((opts.color||"#ffb74b").slice(3,5),16)<105?"#fff":"#301c0e")
+ const accent=opts.color||"#ffbd57"
+ const rgb=accent.slice(1).match(/../g).map(c=>parseInt(c,16)/255).map(n=>n<=.04045?n/12.92:((n+.055)/1.055)**2.4)
+ prop("gold",accent);prop("ink",rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722>.18?"#16120e":"#fff")
  prop("opacity",(98-g*.36)+"%");prop("blur",(opts.low?0:g*.3)+"px");prop("dim",(opts.dim??8)/100)
  const w=$("#wall"),v=$("video")
  const builtIn=state.swamp&&!["mill","dusk"].includes(opts.wall)?"swamp.jpg":"mill.png"
@@ -77,32 +82,88 @@ function apply(){
 }
 matchMedia("(prefers-color-scheme:light)").onchange=apply
 const nav=[[L.home,House],[L.instances,Boxes],[L.discover,Compass],[L.skins,Shirt],[L.servers,Server],[L.friends,Users],[L.news,Newspaper],[L.downloads,Download],[L.accounts,UserRound],[L.diagnostics,Terminal],[L.settings,Settings]]
+function counts(){
+ for(const [n,count] of [[7,state.queue.filter(j=>["running","waiting","paused"].includes(j.status)).length],[5,state.friends.length]]){
+  const target=aside.querySelector('[data-route="'+n+'"]')
+  if(!target)continue
+  target.querySelector("small")?.remove()
+  if(count)target.append(small(String(count)))
+ }
+}
 function menu(){
- let logo=img("bread.svg");logo.className=""
- aside.replaceChildren(el("div","brand row",el("div","loaf",logo),el("b","","Bread",small("Launcher"))))
- nav.forEach(([s,i],n)=>{if(n===7)aside.append(el("div","spacer"));let a=btn(s,()=>go(n),i,n===route?"on":"");a.title=t(s);a.setAttribute("aria-label",t(s));a.dataset.route=n;aside.append(a)})
+ const focus=aside.contains(document.activeElement)
+ const logo=img("bread.svg");logo.className=""
+ const word=el("b","wordmark","Bread")
+ const brand=el("div","brand row",el("div","loaf",logo),word)
+ brand.title="Bread Launcher"
+ aside.replaceChildren(brand)
+ nav.forEach(([s,i],n)=>{
+   if(n===4)aside.append(el("div","break"))
+   if(n===7)aside.append(el("div","spacer"))
+   const a=btn(s,()=>go(n),i,n===route?"on":"")
+   if(n===route)a.setAttribute("aria-current","page")
+   a.title=t(s);a.setAttribute("aria-label",t(s));a.dataset.route=n;aside.append(a)
+ })
+ counts()
+ if(focus)aside.querySelector(".on")?.focus({preventScroll:true})
 }
 function page(title){main.replaceChildren(el("h1","",t(title)));main.scrollTop=0}
 async function go(n){
  if(dispose&&dispose()===false)return
- dispose=null;route=n;let id=++tick;menu();motion();main.className=n===0?"home":"stack";page(nav[n][0])
+ dispose=null;route=n;let id=++tick;menu();motion();main.className=n===0?"home":"stack";main.dataset.view=n;page(nav[n][0])
  try{await [home,builds,catalog,skins,()=>contacts(true),()=>contacts(false),news,downloads,accounts,logs,settings][n]()}
  catch(e){if(id===tick){fail(e);main.append(card(txt(t(errors[e]||L.dataUnavailable)),btn(L.retry,()=>go(n),RefreshCw)))}}
 }
-const summary=()=>t(L.downloads)+" · "+state.queue.filter(j=>["running","paused","waiting"].includes(j.status)).length
+
 function picker(){
  let a=select(state.lib.items.map(b=>[b.id,b.name]),state.lib.selected,async id=>{set(await call("change","select",{id}));go(route)})
  a.setAttribute("aria-label",t(L.instance));return a
 }
+let preferredVersion=""
+let settingsGroup=0
 function home(){
- let b=cur(),account=me(),queue=btn(summary(),()=>go(7),Download,"surface");queue.querySelector("span").id="queue"
- const top=bar(row(queue,btn(t(L.friends)+" · "+state.friends.length,()=>go(5),Users,"surface")),btn(account?.name||L.signIn,()=>go(8),UserRound,"surface"));top.className+=" top"
- const article=btn(L.minecraftNews,()=>go(6),Newspaper)
- let hero=el("section","hero",el("div","tag row",createElement(Wheat),"Bread Launcher"),el("h1","",t(L.freshBuild),el("br"),t(L.yourMinecraft)),article)
- let play=btn(b?L.play:L.createInstance,async()=>{if(b)return start(true);await go(1);return edit()},b?Play:Plus,"launch primary")
- let barNode=el("section","surface playbar",createElement(Box),el("div","grow",b?picker():h("Java Edition"),small(b?b.game+"   ·   "+b.loader+" "+b.build:t(L.chooseAGameVersion))),btn(L.instances,()=>go(1),Boxes),play)
- main.replaceChildren(top,hero,barNode)
- call("news").then(rows=>{if(rows[0])article.querySelector("span").textContent=rows[0].title+"   ·   "+rows[0].date.slice(0,10)}).catch(()=>{})
+ const b=cur(),account=me()
+ const profile=btn(account?.name||L.loginLabel,()=>go(8),UserRound,"identity")
+ profile.append(createElement(ChevronDown))
+ const wallpaper=btn("",()=>{settingsGroup=1;return go(10)},ImageIcon,"wallButton")
+ wallpaper.title=t(L.customize);wallpaper.setAttribute("aria-label",wallpaper.title)
+ const tools=row(wallpaper,profile)
+ const article=btn(L.minecraftNews,()=>go(6),Newspaper,"headline")
+ article.append(createElement(ArrowUpRight))
+ const top=bar(article,tools);top.classList.add("top")
+ const title=el("h1","",...(b?[b.name]:[t(L.freshBuild),el("br"),t(L.yourMinecraft)]))
+ const hero=el("section","hero",title)
+ if(b){
+    const context=btn("Minecraft "+b.game+"   /   "+b.loader+" "+b.build,()=>go(1),null,"context")
+    context.append(createElement(ChevronRight));hero.append(context)
+ }
+ const action=btn(b?L.enterGame:L.createInstance,async()=>{
+   if(b)return start(true)
+   await go(1);if(route===1)return edit(null,preferredVersion)
+ },b?Play:Plus,"launch primary")
+ const picture=img("valley.svg");picture.className="world"
+ const description=small(b?b.game+"  ·  "+b.loader:t(L.chooseVersion))
+ const choice=b?picker():select([["",t(L.latestRelease)]],"",v=>{preferredVersion=v;description.textContent="Minecraft · Java Edition"})
+ choice.setAttribute("aria-label",t(b?L.selectInstance:L.chooseVersion))
+ const control=el("div","instanceChoice",picture,el("div","grow",choice,description),createElement(ChevronDown))
+ if(!b){
+   call("versions").then(({versions,latest})=>{
+     if(!choice.isConnected)return
+     const versionsList=versions.filter(v=>v.type==="release")
+     choice.replaceChildren(...versionsList.map(v=>new Option(v.id===latest.release?t(L.latestRelease):"Minecraft "+v.id,v.id)))
+     if(versionsList.some(v=>v.id===preferredVersion))choice.value=preferredVersion
+     preferredVersion=choice.value
+     const update=()=>{preferredVersion=choice.value;description.textContent="Java Edition  ·  "+choice.value}
+     update();choice.onchange=update
+   }).catch(()=>{choice.disabled=true;description.textContent=t(L.dataUnavailable)})
+ }
+ const dock=el("section","playbar surface",control,action)
+ main.replaceChildren(top,hero,dock)
+ call("news").then(rows=>{
+   if(!rows[0]||!article.isConnected)return
+   article.querySelector("span").textContent=rows[0].title
+   article.title=t(L.newsMore)+" · "+rows[0].date.slice(0,10)
+ }).catch(()=>{})
 }
 async function start(play,server=""){
  if(play&&!me()){await go(8);return}
@@ -131,45 +192,62 @@ async function modsPage(){
 }
 function builds(){
  let b=cur()
- main.append(row(btn(L.create,()=>edit(),Plus,"primary"),btn(L.importMrpack,async()=>preview(await call("preview")),Download)))
+ main.append(row(btn(L.create,()=>edit(),Plus,b?"":"primary"),btn(L.importMrpack,async()=>preview(await call("preview")),Download)))
  if(b){
- main.append(card(bar(el("div","",h(b.name),txt(b.game+" · "+b.loader+" "+b.build)),row(btn(L.play,()=>start(true),Play,"primary"),btn(L.install,()=>start(false),CloudDownload))),
- row(btn(L.edit,()=>edit(b),SlidersHorizontal),btn(L.folder,()=>call("folder"),Folder),btn(L.duplicate,async()=>{let name=prompt(t(L.copyName),b.name+" 2");if(name){set(await call("change","copy",{name}));go(1)}},Copy),
+ const art=img("valley.svg");art.className="world"
+ const actions=el("details","advanced",el("summary","",t(L.showActions)))
+ const current=card(bar(row(art,el("div","",h(b.name),txt(b.game+" · "+b.loader+" "+b.build))),row(btn(L.install,()=>start(false),CloudDownload),btn(L.play,()=>start(true),Play,"primary"))),
+ row(btn(L.edit,()=>edit(b),SlidersHorizontal),btn(L.mods,modsPage,Layers),btn(L.folder,()=>call("folder"),Folder)),actions)
+ main.append(current)
+ actions.append(stack(
+ row(btn(L.duplicate,async()=>{let name=prompt(t(L.copyName),b.name+" 2");if(name){set(await call("change","copy",{name}));go(1)}},Copy),
  btn(L.exportMrpack,async()=>{if(confirm(t(L.onlyVerifiedModrinthLinksNoWorldsOptions)))await call("export")}),
  btn(L.delete,async()=>{if(confirm(t(L.moveThisInstanceAndItsWorldsTo))){set(await call("change","delete",{id:b.id}));go(1)}},Trash2,"danger")),
- row(btn(L.backUp,async()=>{await call("backup");toast(t(L.backupCreated))}),btn(L.restore,async()=>{if(confirm(t(L.replaceInstanceWithLatestBackup))){set(await call("restore"));go(1)}}),btn(L.mods,modsPage))))
- main.append(grid(...state.lib.items.filter(v=>v!==b).map(v=>btn(v.name+" · "+v.game,async()=>{set(await call("change","select",{id:v.id}));go(1)},Box))))
- }else main.append(txt(t(L.createYourFirstInstanceOrImportA)))
+ row(btn(L.backUp,async()=>{await call("backup");toast(t(L.backupCreated))}),btn(L.restore,async()=>{if(confirm(t(L.replaceInstanceWithLatestBackup))){set(await call("restore"));go(1)}}))))
+ if(state.lib.items.length>1)main.append(h(t(L.otherInstances)),grid(...state.lib.items.filter(v=>v!==b).map(v=>btn(v.name+" · "+v.game,async()=>{set(await call("change","select",{id:v.id}));go(1)},Box))))
+ }else {
+   const actions=main.children[1]
+   const picture=img("valley.svg");picture.className="worldLarge"
+   main.append(el("section","libraryStart",picture,stack(h(t(L.startLibrary)),txt(t(L.firstDescription)),actions)))
+ }
+ main.append(h(t(L.otherEditions)))
  for(let id of ["bedrock","dungeons"]){
-   let a=card(h(id==="bedrock"?"Minecraft for Windows":"Minecraft Dungeons"));main.append(a)
+   let a=bar(row(createElement(id==="bedrock"?Box:Layers),el("strong","",id==="bedrock"?"Minecraft for Windows":"Minecraft Dungeons")));a.classList.add("edition");main.append(a)
    call("store",id).then(ok=>a.append(btn(ok?L.launch:L.officialStore,()=>call("store",id,{open:true}),ArrowUpRight))).catch(fail)
  }
 }
-async function edit(b){
+async function edit(b,requested=""){
  page(b?L.editInstance:L.newInstance)
  let container=card(txt(t(L.loadingVersions)));main.append(container)
  const {versions,latest}=await call("versions")
  if(!container.isConnected)return
- let name=input(b?.name||"Vanilla "+latest.release),games=select([],null,load),loader=select(["vanilla","fabric","forge","neoforge"],b?.loader||"vanilla",load),build=select([]),submit
+ let name=input(b?.name||"Vanilla "+(requested||latest.release)),games=select([],null,load),loader=select([["vanilla","Vanilla"],["fabric","Fabric"],["forge","Forge"],["neoforge","NeoForge"]],b?.loader||"vanilla",load),build=select([]),submit
  let type=select([["release",t(L.release)],["snapshot",t(L.snapshot)],["old_alpha","Alpha"],["old_beta","Beta"]],versions.find(v=>v.id===b?.game)?.type||"release",fill)
  let ram=input(b?.ram||Math.min(4096,state.limit),"number"),width=input(b?.width||1280,"number"),height=input(b?.height||720,"number"),java=input(b?.java,"text",L.auto),flags=input(b?.flags,"text",L.jvmFlags)
- let token=0
+ let token=0,autoName=!b
+ name.oninput=()=>autoName=false
  async function load(){
+   if(autoName)name.value=loader.selectedOptions[0].text+" "+games.value
    let id=++token;submit.disabled=true;build.replaceChildren();let v=loader.value
    build.disabled=v==="vanilla"
-   if(build.disabled){submit.disabled=false;return}
+   if(build.disabled){build.add(new Option(t(L.notNeeded),""));submit.disabled=false;return}
    let rows=await call("loaders",v,{game:games.value});if(id!==token)return
    for(let r of rows)build.add(new Option(r,r));if(rows.includes(b?.build))build.value=b.build
    submit.disabled=!rows.length;if(!rows.length)fail("build")
  }
- function fill(){games.replaceChildren();for(let v of versions.filter(x=>x.type===type.value))games.add(new Option(v.id,v.id));if(b&&versions.find(v=>v.id===b.game)?.type===type.value)games.value=b.game;return load()}
+ function fill(){games.replaceChildren();for(let v of versions.filter(x=>x.type===type.value))games.add(new Option(v.id,v.id));if(b&&versions.find(v=>v.id===b.game)?.type===type.value)games.value=b.game;if(!b&&requested&&type.value==="release"){games.value=requested;requested=""}return load()}
  submit=btn(L.save,async()=>{
     let item={id:b?.id||"",name:name.value,game:games.value,loader:loader.value,build:build.value,ram:+ram.value,width:+width.value,height:+height.value,java:java.value,flags:flags.value}
     set(await call("change",b?"edit":"create",{item}));go(1)
  },Plus,"primary")
- container.replaceChildren(label(L.name,name),grid(label(L.channel,type),label("Minecraft",games),label(L.loader,loader),label(L.loaderVersion,build)),
- grid(label("RAM · MB ≤ "+state.limit,ram),label(L.width,width),label(L.height,height)),
- row(java,btn(L.selectJava,async()=>java.value=await call("javaFile")||"")),flags,row(submit,btn(L.cancel,()=>go(1))))
+ const extra=el("details","advanced",el("summary","",t(L.advanced)),stack(
+   grid(label("RAM · MB ≤ "+state.limit,ram),label(L.width,width),label(L.height,height)),
+   row(java,btn(L.selectJava,async()=>{const path=await call("javaFile");if(path)java.value=path})),flags))
+ extra.open=!!b
+ container.classList.add("form")
+ const art=img("valley.svg");art.className="world"
+ container.replaceChildren(el("div","naming",art,label(L.name,name)),grid(label(L.channel,type),label("Minecraft",games)),grid(label(L.loader,loader),label(L.loaderVersion,build)),
+ extra,row(submit,btn(L.cancel,()=>go(1))))
  await fill()
 }
 
@@ -179,7 +257,7 @@ async function preview(result){
  if(confirm([b.name,b.game+" · "+b.loader+" "+b.build,files+" "+t(L.files)+" · "+overrides+" overrides",t(L.modsExecuteCodeInstallThisTrustedPack)].join("\n"))){set(await call("import"));go(1)}
 }
 function catalog(){
- if(!cur()){main.append(btn(L.createInstance,()=>go(1),Plus));return}
+ if(!cur()){main.append(el("div","empty",createElement(PackageOpen),h(t(L.getStarted)),btn(L.createInstance,()=>go(1),Plus,"primary")));return}
  let query=input("","search",L.projectName),source=select([["mod","Modrinth"],["cf","CurseForge"]],"mod",()=>find(0)),type=select([["mod",t(L.mods)],["shader",t(L.shaders)],["resourcepack",t(L.resourcePacks)],["modpack",t(L.modpacks)]],"mod",()=>find(0))
  let sort=select([["downloads",t(L.downloads)],["updated",t(L.updated)],["relevance",t(L.relevance)]],"downloads",()=>find(0)),results=stack(),compatible=false,ver=0
  main.append(bar(row(source,type,sort),picker()),row(query,btn(L.search,()=>find(0),Search,"primary")),check(L.filterByInstance,false,x=>{compatible=x;return find(0)}),results)
@@ -226,10 +304,21 @@ async function contacts(server){
  }
 }
 async function news(){
- let rows=stack();main.append(rows)
- for(let r of await call("news")){
-  let body=txt("")
-  rows.append(card(row(img(r.image),stack(h(r.title),small(r.date.slice(0,10)))),body,row(btn(L.read,async()=>body.textContent=await call("article",r.url)),btn(L.source,()=>call("article",r.url,{open:true}),ArrowUpRight))))
+ const rows=el("div","feed",txt(t(L.loading)));main.append(rows)
+ const items=await call("news")
+ rows.replaceChildren()
+ for(let r of items){
+   const body=txt(""),photo=img(r.image)
+   photo.onerror=()=>photo.hidden=true
+   body.hidden=true
+   const read=btn(L.read,async()=>{
+     if(!body.textContent)body.textContent=await call("article",r.url)
+     body.hidden=!body.hidden
+     read.querySelector("span").textContent=t(body.hidden?L.read:L.showLess)
+     read.setAttribute("aria-expanded",String(!body.hidden))
+   })
+   const open=btn(L.source,()=>call("article",r.url,{open:true}),ArrowUpRight)
+   rows.append(el("article","",bar(row(photo,el("div","",h(r.title),small(new Date(r.date).toLocaleDateString(opts.lang||"ru",{day:"numeric",month:"long",year:"numeric"})))),row(read,open)),body))
  }
 }
 function showProgress(){if(!active||!$("#progress"))return;let p=$("#progress");p.max=Math.max(1,active.total);p.value=active.bytes;$("#speed").textContent=[active.bytes,active.total].map(n=>(n/1048576).toFixed(1)).join(" / ")+" MB · "+(active.speed/1048576).toFixed(2)+" MB/s"}
@@ -239,7 +328,7 @@ function downloads(){
   let pick=select(state.lib.items.map(b=>[b.id,b.name]),state.lib.selected)
   main.append(row(pick,btn(L.queueInstall,async()=>{set(await call("enqueue","",{id:pick.value}));downloads()},Plus)))
  }
- if(!state.queue.length)main.append(txt(t(L.queueIsEmpty)))
+ if(!state.queue.length)main.append(el("div","empty",createElement(Download),h(t(L.noDownloads)),btn(L.instances,()=>go(1),Boxes)))
  for(let j of state.queue){
    const run=j.status==="running",control=async action=>{set(await call("queue",action,{id:j.id}));downloads()}
    main.append(card(bar(h(j.name),t(({waiting:L.waiting,running:L.installing,paused:L.paused,done:L.done,error:L.error})[j.status])),run&&progress,run&&speed,row(
@@ -248,13 +337,13 @@ function downloads(){
  showProgress();let a=el("pre","",live.join("\n"));a.id="live";main.append(a)
 }
 function accounts(){
- const panel=card(h("Minecraft: Java Edition"))
+ const panel=card(h(t(state.client?L.breadLogin:L.loginDisabled)))
  if(state.client)panel.append(txt(t(L.signInThroughMicrosoftInYourBrowser)),row(btn(L.signInWithMicrosoft,async()=>{set(await call("login"));go(8)},UserRound,"primary")))
- else panel.append(txt(t(L.breadSignInIsUnavailableUntilA)),row(btn(L.myInstances,()=>go(1),Boxes),btn(L.skinEditor,()=>go(3),Shirt)))
+ else panel.append(txt(t(L.whyBlocked)),small(t(L.guestAccess)),row(btn(L.myInstances,()=>go(1),Boxes),btn(L.skinEditor,()=>go(3),Shirt)))
  main.append(panel)
- const official=card(h("Minecraft Launcher"),txt(t(L.useTheAccountThatOwnsMinecraftIn)))
+ const official=card(h(t(L.officialHeading)),txt(t(L.officialIntro)))
  main.append(official)
- call("store","launcher").then(found=>{if(official.isConnected)official.append(row(btn(found?L.openMinecraftLauncher:L.downloadAtMinecraftNet,()=>call("store","launcher",{open:true}),ArrowUpRight,state.client?"":"primary")))}).catch(fail)
+ call("store","launcher").then(found=>{if(official.isConnected)official.append(row(btn(found?L.openMinecraftLauncher:L.downloadAtMinecraftNet,()=>call("store","launcher",{open:true}),ArrowUpRight,"external")))}).catch(fail)
  if(!state.managedClient&&!state.accounts.length){
    const id=input(state.clientId||"","text","Application (client) ID")
    const disclosure=el("details","card",el("summary","",t(L.developerAppRegistration)),
@@ -270,7 +359,7 @@ function accounts(){
  }
 }
 async function logs(){
- if(!cur()){main.append(txt(t(errors.select)));return}
+ if(!cur()){main.append(el("div","empty",createElement(Terminal),h(t(L.getStarted)),btn(L.instances,()=>go(1),Boxes)));return}
  let view=el("pre"),search=input("","search",L.search),text="",holder=row();main.append(picker(),holder,search,view)
  function filter(){view.textContent=text.split("\n").filter(l=>l.toLowerCase().includes(search.value.toLowerCase())).join("\n")}
  async function read(v){
@@ -280,15 +369,20 @@ async function logs(){
  search.oninput=filter;await read("logs/latest.log")
 }
 function range(k,min,max,v){
- let a=input(opts[k]??v,"range");a.min=min;a.max=max;a.oninput=()=>{opts[k]=+a.value;apply()};a.onchange=()=>save().catch(fail);return a
+ let a=input("","range");a.min=min;a.max=max;a.value=opts[k]??v
+ const value=el("output")
+ const update=()=>value.value=a.value+(k==="parallel"?"":"%")
+ update();a.oninput=()=>{opts[k]=+a.value;update();apply()};a.onchange=()=>save().catch(fail)
+ return el("div","tune",a,value)
 }
 async function wallpaper(url){let src=await call("workshop",url);if(src){$("video").src=src;opts.video=url;await save()}}
 function settings(){
  const prop=k=>async v=>{opts[k]=v;await save();if(k==="lang")go(10)}
- const toggle=(s,k,d=false)=>check(s,opts[k]??d,prop(k)),color=input(opts.color||"#ffb74b","color");color.oninput=()=>{opts.color=color.value;apply()};color.onchange=()=>save().catch(fail)
- const preview=el("div","card");preview.style.height="155px";preview.style.background="center / cover";function display(){preview.style.backgroundImage=$("#wall").style.backgroundImage;preview.style.backgroundSize=(opts.zoom??100)+"%";preview.style.backgroundPosition=$("#wall").style.backgroundPosition;preview.style.filter="brightness("+(1-(opts.dim??8)/100)+")"}
+ const toggle=(s,k,d=false)=>check(s,opts[k]??d,prop(k)),color=input(opts.color||"#ffbd57","color");color.oninput=()=>{opts.color=color.value;apply()};color.onchange=()=>save().catch(fail)
+ const sample=el("div","sample"), preview=el("div","wallPreview",sample)
+ function display(){sample.style.cssText=$("#wall").style.cssText;sample.style.filter="brightness("+(1-(opts.dim??8)/100)+")"}
  display()
- let wall=card(h(t(L.wallpaper)),preview,state.swamp&&small("Swamp Nighttime · Mariana Salimena / Mojang Studios · Steam Workshop 2632049677"),row(state.swamp&&btn(L.swampNighttime,async()=>{opts.video="";opts.wall="swamp";await save();display()}),btn(L.mill,async()=>{opts.video="";opts.wall="mill";await save();display()}),btn("JPG / PNG / WebP",async()=>{let file=await call("wall");if(file){opts.wall=file;opts.video="";await save();display()}})),grid(label(L.zoom,range("zoom",100,200,100)),label(L.shade,range("dim",0,85,8)),label("X",range("x",0,100,50)),label("Y",range("y",0,100,50))))
+ let wall=card(preview,state.swamp&&small("Swamp Nighttime · Mariana Salimena / Mojang Studios · Steam Workshop 2632049677"),row(state.swamp&&btn(L.swampNighttime,async()=>{opts.video="";opts.wall="swamp";await save();display()}),btn(L.mill,async()=>{opts.video="";opts.wall="mill";await save();display()}),btn("JPG / PNG / WebP",async()=>{let file=await call("wall");if(file){opts.wall=file;opts.video="";await save();display()}})),grid(label(L.zoom,range("zoom",100,200,100)),label(L.shade,range("dim",0,85,8)),label("X",range("x",0,100,50)),label("Y",range("y",0,100,50))))
  wall.oninput=display
  let url=input(opts.video||"","url","Steam Workshop URL"),urls=[["3120899076","Serene Snow"],["2632049677","Swamp Nighttime · Scene"],["2902939420","Cozy Snow"]]
  const status=stack()
@@ -304,15 +398,58 @@ function settings(){
      try{await call("update",r.tag)}finally{p.remove();s.remove()}
    },Download,"primary"))
  })
- main.append(card(grid(label(L.language,select([["ru","Русский"],["en","English"]],opts.lang||"ru",prop("lang"))),label(L.theme,select([["dark",t(L.dark)],["light",t(L.light)],["system",t(L.system)]],opts.theme||"dark",prop("theme"))),label(L.accent,color)),
- row(toggle("Liquid Glass","glass",true),toggle(L.lowGpu,"low"),btn(L.chooseFont,async()=>{let f=await call("font");if(f)await prop("font")(f)}),btn("Roboto Flex",()=>prop("font")(""))),
- grid(label(L.intensity,range("strength",0,100,65)),label(L.motion,select([["full",t(L.full)],["reduce",t(L.reduced)],["off",t(L.off)]],opts.motion||"full",prop("motion"))))),
+ const themes=el("div","themes")
+ const renderTheme=()=>{for(let a of themes.children)a.setAttribute("aria-pressed",String((opts.theme||"dark")===a.dataset.theme))}
+ for(let [id,name,icon] of [["dark",L.dark,Moon],["light",L.light,Sun],["system",L.system,Monitor]]){
+    const a=btn(name,async()=>{await prop("theme")(id);renderTheme()},icon)
+    a.dataset.theme=id
+    themes.append(a)
+ }
+ renderTheme()
+ const palette=row()
+ palette.className+=" swatches"
+ function swatches(){
+    palette.querySelectorAll("button").forEach(s=>s.setAttribute("aria-pressed",String(s.title===color.value)))
+ }
+ for(const hex of ["#ffbd57","#f28963","#e885a0","#9d92ff","#70b7ff","#6cd7ad","#e6e1cf"]){
+    const a=btn("",async()=>{color.value=hex;swatches();await prop("color")(hex)})
+    a.style.backgroundColor=hex;a.title=hex;a.setAttribute("aria-label",hex);palette.append(a)
+ }
+ color.setAttribute("aria-label",t(L.themeColor));color.addEventListener("input",swatches)
+ palette.append(color);swatches()
+ const language=select([["ru","Русский"],["en","English"]],opts.lang||"ru",prop("lang"))
+ const pair=(name,control)=>el("div","pref",el("span","",t(name)),control)
+ const glass=toggle("Liquid Glass","glass",true)
+ const intensity=range("strength",0,100,65)
+ const adjust=()=>intensity.querySelector("input").disabled=opts.glass===false
+ glass.addEventListener("change",adjust)
+ adjust()
+ const look=card(pair(L.theme,themes),pair(L.themeColor,palette),
+   pair(L.language,language),
+   pair(L.customFont,row(btn(L.chooseFont,async()=>{let f=await call("font");if(f)await prop("font")(f)}),btn("Roboto Flex",()=>prop("font")("")))),
+   pair(L.motionGlass,row(glass,toggle(L.lowGpu,"low"))),
+   pair(L.intensity,intensity),
+   pair(L.motion,select([["full",t(L.full)],["reduce",t(L.reduced)],["off",t(L.off)]],opts.motion||"full",prop("motion"))))
+ look.classList.add("look")
+ main.append(look,
  wall,card(h("Wallpaper Engine"),txt(t(L.steamSubscriptionRequiredVideoPlaysInThe)),
  row(...urls.map(([id,n])=>btn(n,()=>url.value="https://steamcommunity.com/sharedfiles/filedetails/?id="+id))),url,row(btn("Steam",()=>call("workshop",url.value,{action:"open"})),btn(L.applyVideo,()=>wallpaper(url.value)),btn(L.sceneWindow,()=>call("workshop",url.value,{action:"window"})))),
  card(h("Java Edition"),txt(state.path),row(btn(L.copyToNewFolder,async()=>{set(await call("location"));go(10)}),...[8,17,21,25].map(v=>btn("Java "+v,async()=>{set(await call("java",String(v)));go(7)},Download))),txt(t(L.setRamJavaAndWindowSizePer)),
  row(toggle(L.offlineLaunch,"offline"),toggle(L.minimizeOnPlay,"minimize")),label(L.parallelDownloads,range("parallel",1,8,4))),
  card(h(t(L.privacyAndUpdates)),state.discord?row(toggle("Discord","discord"),toggle(L.shareInstanceName,"share")):txt(t(L.discordRequiresBreadDiscordId)),
  toggle(L.checkGithubReleasesOnStartup,"updates"),row(update,btn(L.clearCache,async()=>{if(confirm(t(L.clearVersionsNewsAndInstallerCache)))await call("cache")})),status,small("Bread Launcher · "+state.version)))
+ const sections=[...main.querySelectorAll(":scope > section")]
+ const tabs=el("div","settingsTabs")
+ const groups=[[L.look,Palette],[L.wallpaper,ImageIcon],[L.gameSetup,HardDrive],[L.systemTab,Shield]]
+ function activate(which){
+   settingsGroup=which
+   sections.forEach((section,i)=>section.hidden=[0,1,1,2,3][i]!==which)
+   ;[...tabs.children].forEach((a,i)=>a.setAttribute("aria-pressed",String(which===i)))
+   main.scrollTop=0
+ }
+ groups.forEach(([label,icon],i)=>tabs.append(btn(label,()=>activate(i),icon)))
+ main.children[0].after(tabs)
+ activate(settingsGroup)
 }
 function skins(){dispose=editor({main,el,row,bar,stack,card,grid,btn,input,select,check,label,txt,small,h,t,toast,call,fail,me,go,refresh})}
 async function init(){

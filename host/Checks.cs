@@ -33,23 +33,78 @@ partial class Bread {
     async Task Capture(string name){
        await Task.Delay(750);
        report.Add(name+" "+await Js("JSON.stringify([innerWidth,innerHeight,document.body.innerText.slice(0,200),document.querySelector('main').scrollWidth,document.querySelector('main').clientWidth])"));
-       using var f=File.Create(Path.Combine(Environment.CurrentDirectory,name+".png"));
+       using var f=new MemoryStream();
        await web.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,f);
+       var image=Path.Combine(Environment.CurrentDirectory,name+".png");
+       for(int i=0;;i++){
+          try{File.WriteAllBytes(image,f.ToArray());break;}
+          catch(IOException)when(i<4){await Task.Delay(180);}
+       }
     }
     try{
+       if(Environment.GetCommandLineArgs().Contains("--rail-check")){
+         var w=await Js("document.querySelector('aside').offsetWidth");
+         Check(w=="246"&&Preferences.Load().S("sidebar")==w,"reload");
+         report.Add("rail restored at "+w);
+         await Js("document.querySelector('#divider').dispatchEvent(new MouseEvent('dblclick'))");
+         await Task.Delay(350);
+         Check(Preferences.Load().S("sidebar")=="","reset");
+         report.Add("rail restored + reset");
+         File.WriteAllLines("rail.log",report);
+         Close();return;
+       }
        foreach(var scale in new[]{1.0,1.25,1.5}){
          web.ZoomFactor=scale;await Capture("home"+(int)(scale*100));
        }
        web.ZoomFactor=1;
+       await Task.Delay(450);
+       await Js("window.railEvents=[];for(let ev of ['pointerdown','pointermove','pointerup','pointercancel','lostpointercapture'])document.addEventListener(ev,e=>railEvents.push([e.type,e.clientX,e.target.id,e.buttons]),true)");
+       async Task Mouse(string type,int x,int pressed){
+          var body=JsonSerializer.Serialize(new{type,x,y=208,button="left",buttons=pressed,clickCount=1});
+          await web.CoreWebView2.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent",body);
+       }
+       async Task Drag(int to){
+          var from=int.Parse(await Js("document.querySelector('aside').offsetWidth"));
+          await Mouse("mouseMoved",from,0);
+          await Mouse("mousePressed",from,1);
+          await Mouse("mouseMoved",(from+to)/2,1);await Mouse("mouseMoved",to,1);
+          await Mouse("mouseReleased",to,0);
+          await Task.Delay(320);
+          var actual=await Js("document.querySelector('aside').offsetWidth");
+          var restored=Preferences.Load().S("sidebar");
+          report.Add($"rail target={to} actual={actual} disk={restored}");
+          if(actual!=to.ToString())report.Add("rail events "+await Js("JSON.stringify([railEvents,document.elementFromPoint(194,208).id,document.querySelector('#divider').getBoundingClientRect()])"));
+          Check(actual==to.ToString()&&restored==actual,"sidebar");
+       }
+       await Drag(276);await Capture("wide");
+       await Drag(72);await Capture("compact");
+       await Js("document.querySelector('#divider').focus()");
+       await web.CoreWebView2.CallDevToolsProtocolMethodAsync("Input.dispatchKeyEvent","{\"type\":\"keyDown\",\"key\":\"ArrowRight\",\"code\":\"ArrowRight\",\"windowsVirtualKeyCode\":39}");
+       await Task.Delay(240);
+       Check(Preferences.Load().S("sidebar")=="80","keyboard");
+       await Js("document.querySelector('#divider').dispatchEvent(new MouseEvent('dblclick'))");
+       await Task.Delay(300);
+       Check(Preferences.Load().S("sidebar")=="","reset");
+       report.Add("rail keyboard + reset passed");
+       await Js("document.querySelector('.launch').click()");
+       for(int i=0;i<32&&await Js("!!document.querySelector('main input')")!="true";i++)await Task.Delay(250);
+       report.Add("launch form "+await Js("document.querySelector('main input')?.value"));
+       await Capture("create");
+       await Mouse("mouseMoved",505,0);
        foreach(var route in new[]{10,3,1,2,7,8,6,0}){
          await Js($"document.querySelector('[data-route=\"{route}\"]').click()");
          if(route==3)await Task.Delay(1300);
          if(route==10){
-           await Js("let theme=document.querySelectorAll('main select')[1];theme.value='light';theme.dispatchEvent(new Event('change'));document.querySelector('main input[type=checkbox]').click()");
+           await Js("document.querySelector('[data-theme=light]').click();document.querySelector('main input[type=checkbox]').click()");
            await Capture("light");
            report.Add("light + solid "+await Js("document.body.className"));
-           await Js("theme.value='dark';theme.dispatchEvent(new Event('change'));document.querySelector('main input[type=checkbox]').click()");
+           await Js("document.querySelector('[data-theme=dark]').click();document.querySelector('main input[type=checkbox]').click()");
            await Task.Delay(350);
+         }
+         if(route==10){
+           await Js("document.querySelectorAll('.settingsTabs button')[1].click()");
+           await Capture("background");
+           await Js("document.querySelectorAll('.settingsTabs button')[0].click()");
          }
          if(route==8){
             await Js("if(document.querySelector('main details'))document.querySelector('main details').open=true");
@@ -140,6 +195,7 @@ partial class Bread {
           try{report.Add(p.Kind+" KB "+Process.GetProcessById(p.ProcessId).WorkingSet64/1024);}catch{}
        }
        report.Add("host KB "+Process.GetCurrentProcess().WorkingSet64/1024);
+       if(Environment.GetCommandLineArgs().Contains("--rail-save"))await Drag(246);
     }catch(Exception e){report.Add(e.ToString());Environment.ExitCode=1;}
     File.WriteAllLines("smoke.log",report);dirty=false;Close();
  }

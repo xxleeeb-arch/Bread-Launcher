@@ -328,7 +328,7 @@
     "en": "Official store"
   },
   "editInstance": {
-    "ru": "Изменить сборку",
+    "ru": "Настроить сборку",
     "en": "Edit instance"
   },
   "newInstance": {
@@ -1058,5 +1058,217 @@
   "accountHelp": {
     "ru": "Регистрация нужна разработчику один раз для всего лаунчера. Игрокам не нужно регистрировать отдельные приложения.",
     "en": "Developers register the launcher once. Players do not need individual app registrations."
+  },
+  "look": {
+    "ru": "Оформление",
+    "en": "Appearance"
+  },
+  "gameSetup": {
+    "ru": "Игра и Java",
+    "en": "Game & Java"
+  },
+  "systemTab": {
+    "ru": "Приватность",
+    "en": "Privacy"
+  },
+  "latestRelease": {
+    "ru": "Свежий релиз",
+    "en": "Latest release"
+  },
+  "chooseVersion": {
+    "ru": "Выбрать версию",
+    "en": "Choose version"
+  },
+  "newRelease": {
+    "ru": "Обновление Minecraft",
+    "en": "Minecraft update"
+  },
+  "customize": {
+    "ru": "Сменить обои",
+    "en": "Change wallpaper"
+  },
+  "yourLibrary": {
+    "ru": "Библиотека",
+    "en": "Library"
+  },
+  "otherEditions": {
+    "ru": "Другие издания",
+    "en": "Other editions"
+  },
+  "startLibrary": {
+    "ru": "С какой версии начнём?",
+    "en": "Which version first?"
+  },
+  "firstDescription": {
+    "ru": "Выберите версию Minecraft и загрузчик или импортируйте готовый модпак.",
+    "en": "Select a Minecraft version and loader or import a modpack."
+  },
+  "selectInstance": {
+    "ru": "Выбрать сборку",
+    "en": "Select instance"
+  },
+  "localFriends": {
+    "ru": "Мои друзья",
+    "en": "My friends"
+  },
+  "newsSection": {
+    "ru": "Новости Minecraft",
+    "en": "Minecraft news"
+  },
+  "showActions": {
+    "ru": "Действия со сборкой",
+    "en": "Instance actions"
+  },
+  "fileTab": {
+    "ru": "Файлы и копии",
+    "en": "Files and backups"
+  },
+  "addYourInstance": {
+    "ru": "Новая сборка",
+    "en": "New instance"
+  },
+  "createNow": {
+    "ru": "Создать",
+    "en": "Create"
+  },
+  "openInstances": {
+    "ru": "Управление сборками",
+    "en": "Manage instances"
+  },
+  "customFont": {
+    "ru": "Шрифт интерфейса",
+    "en": "Interface font"
+  },
+  "themeColor": {
+    "ru": "Цвет акцента",
+    "en": "Accent color"
+  },
+  "motionGlass": {
+    "ru": "Стекло и движение",
+    "en": "Glass and motion"
+  },
+  "noDownloads": {
+    "ru": "Загрузок пока нет",
+    "en": "No downloads yet"
+  },
+  "manageJava": {
+    "ru": "Управление Java",
+    "en": "Manage Java"
+  },
+  "openDownloads": {
+    "ru": "Открыть загрузки",
+    "en": "Open downloads"
+  },
+  "getStarted": {
+    "ru": "Сначала выберите сборку",
+    "en": "Choose an instance first"
+  },
+  "newsMore": {
+    "ru": "Все новости",
+    "en": "All news"
+  },
+  "loginLabel": {
+    "ru": "Войти",
+    "en": "Sign in"
+  },
+  "configure": {
+    "ru": "Настроить",
+    "en": "Configure"
+  },
+  "enterGame": {
+    "ru": "Играть",
+    "en": "Play"
+  },
+  "profileTab": {
+    "ru": "Аккаунт",
+    "en": "Account"
+  },
+  "sidebar": {
+    "ru": "Ширина боковой панели",
+    "en": "Sidebar width"
+  },
+  "sidebarHint": {
+    "ru": "Тяните край или нажимайте ← и →. Двойной щелчок сбрасывает ширину.",
+    "en": "Drag or press ← and → to resize. Double-click to reset."
+  },
+  "iconsOnly": {
+    "ru": "Только значки",
+    "en": "Icons only"
+  },
+  "breadLogin": {
+    "ru": "Вход в Bread",
+    "en": "Sign in to Bread"
+  },
+  "blockedLogin": {
+    "ru": "Вход через Microsoft пока недоступен",
+    "en": "Microsoft sign-in is not available yet"
+  },
+  "whyBlocked": {
+    "ru": "Для входа в Bread нужен одобренный Microsoft Client ID приложения. Вход в официальный Minecraft Launcher остаётся в нём и не переносится в Bread.",
+    "en": "Bread needs an approved Microsoft app client ID. Signing in to the official Minecraft Launcher does not sign you in to Bread."
+  },
+  "officialHeading": {
+    "ru": "Играть в отдельном приложении",
+    "en": "Play in a separate app"
+  },
+  "officialIntro": {
+    "ru": "Откроется официальный лаунчер со своими сборками и аккаунтом.",
+    "en": "Opens the official launcher with its own installations and account."
+  },
+  "guestAccess": {
+    "ru": "Без входа доступны сборки, каталог и редактор скинов.",
+    "en": "Use instances, the catalog and skin editor without signing in."
+  },
+  "usePreset": {
+    "ru": "Выберите версию для новой сборки",
+    "en": "Select a version for your new instance"
+  },
+  "customBackground": {
+    "ru": "Своя картинка",
+    "en": "Choose image"
+  },
+  "changeBackground": {
+    "ru": "Фон главной",
+    "en": "Home background"
+  },
+  "chooseBuild": {
+    "ru": "Выберите сборку",
+    "en": "Choose instance"
+  },
+  "openInBread": {
+    "ru": "Войти в Bread",
+    "en": "Sign in to Bread"
+  },
+  "advanced": {
+    "ru": "Java, память и размер окна",
+    "en": "Java, memory and window size"
+  },
+  "notNeeded": {
+    "ru": "Не требуется",
+    "en": "Not required"
+  },
+  "showLess": {
+    "ru": "Свернуть",
+    "en": "Collapse"
+  },
+  "fileLimit": {
+    "ru": "Доступно для игры",
+    "en": "Available for game"
+  },
+  "noInstances": {
+    "ru": "Пока нет сборок",
+    "en": "No instances yet"
+  },
+  "loginDisabled": {
+    "ru": "Войти в Bread пока нельзя",
+    "en": "Bread sign-in is unavailable"
+  },
+  "otherInstances": {
+    "ru": "Остальные сборки",
+    "en": "Other instances"
+  },
+  "more": {
+    "ru": "Ещё",
+    "en": "More"
   }
 }

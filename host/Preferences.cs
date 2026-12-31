@@ -26,7 +26,7 @@ static class Preferences {
        if(Regex.IsMatch(s,pattern,RegexOptions.CultureInvariant))result[key]=s;
     }
     Choice("lang","en","ru");Choice("theme","system","dark","light");Choice("motion","full","off","reduce");
-    Number("strength",0,100);Number("zoom",100,200);Number("dim",0,85);
+    Number("sidebar",64,360);Number("strength",0,100);Number("zoom",100,200);Number("dim",0,85);
     Number("x",0,100);Number("y",0,100);Number("parallel",1,8);
     Text("color",@"\A#[0-9a-fA-F]{6}\z");
     Text("wall",@"\A(mill|swamp|dusk|[a-f0-9]{32}\.(jpg|jpeg|webp|png))\z");
