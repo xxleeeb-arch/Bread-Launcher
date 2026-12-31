@@ -1240,8 +1240,8 @@
     "en": "Sign in to Bread"
   },
   "advanced": {
-    "ru": "Java, память и размер окна",
-    "en": "Java, memory and window size"
+    "ru": "Java и размер окна",
+    "en": "Java and window size"
   },
   "notNeeded": {
     "ru": "Не требуется",
@@ -1270,5 +1270,77 @@
   "more": {
     "ru": "Ещё",
     "en": "More"
+  },
+  "material": {
+    "ru": "Стекло",
+    "en": "Glass"
+  },
+  "baseGlass": {
+    "ru": "Базовое",
+    "en": "Basic"
+  },
+  "memoryGB": {
+    "ru": "Память для игры",
+    "en": "Game memory"
+  },
+  "unitGB": {
+    "ru": "ГБ",
+    "en": "GB"
+  },
+  "unitMB": {
+    "ru": "МБ",
+    "en": "MB"
+  },
+  "unitSpeed": {
+    "ru": "МБ/с",
+    "en": "MB/s"
+  },
+  "limitRam": {
+    "ru": "Доступно для игры до",
+    "en": "Game limit"
+  },
+  "manifestStage": {
+    "ru": "Проверка версии Minecraft",
+    "en": "Checking Minecraft version"
+  },
+  "javaStage": {
+    "ru": "Подготовка Java",
+    "en": "Preparing Java"
+  },
+  "clientStage": {
+    "ru": "Клиент Minecraft",
+    "en": "Minecraft client"
+  },
+  "loaderStage": {
+    "ru": "Установка загрузчика",
+    "en": "Installing mod loader"
+  },
+  "assetStage": {
+    "ru": "Проверка и загрузка файлов",
+    "en": "Verifying and downloading files"
+  },
+  "netWait": {
+    "ru": "Без новых данных",
+    "en": "No new data"
+  },
+  "seconds": {
+    "ru": "с",
+    "en": "s"
+  },
+  "retries": {
+    "ru": "Повторных попыток",
+    "en": "Retries"
+  },
+  "timeout": {
+    "ru": "Время ожидания истекло. Проверьте подключение и повторите попытку.",
+    "en": "Request timed out. Check your connection and retry."
+  },
+  "networkBytes": {
+    "ru": "Скачано",
+    "en": "Downloaded"
+  },
+  "filesCount": {
+    "ru": "Файлы",
+    "en": "Files"
   }
 }

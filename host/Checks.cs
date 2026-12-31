@@ -90,16 +90,35 @@ partial class Bread {
        for(int i=0;i<32&&await Js("!!document.querySelector('main input')")!="true";i++)await Task.Delay(250);
        report.Add("launch form "+await Js("document.querySelector('main input')?.value"));
        await Capture("create");
+       Check(await Js("""
+         (()=>{
+           const r=document.querySelector('.ramBox input[type=range]'),n=document.querySelector('.ramExact input')
+           if(!r||!n)return false
+           r.value=2;r.dispatchEvent(new Event('input'))
+           if(n.value!=='2048')return false
+           document.querySelectorAll('.ramTicks button')[1].click()
+           if(n.value!=='1024'||r.value!=='1')return false
+           n.value=1536;n.dispatchEvent(new Event('input'))
+           return n.value==='1536'&&document.querySelector('.ramBox output').value.includes('1')
+         })()
+         """)=="true","memory");
+       report.Add("RAM slider, presets and custom input passed");
        await Mouse("mouseMoved",505,0);
        foreach(var route in new[]{10,3,1,2,7,8,6,0}){
          await Js($"document.querySelector('[data-route=\"{route}\"]').click()");
          if(route==3)await Task.Delay(1300);
          if(route==10){
-           await Js("document.querySelector('[data-theme=light]').click();document.querySelector('main input[type=checkbox]').click()");
+           await Js("document.querySelector('[data-theme=light]').click();document.querySelector('[data-material=off]').click()");
            await Capture("light");
            report.Add("light + solid "+await Js("document.body.className"));
-           await Js("document.querySelector('[data-theme=dark]').click();document.querySelector('main input[type=checkbox]').click()");
+           await Js("document.querySelector('[data-theme=dark]').click();document.querySelector('[data-material=basic]').click()");
            await Task.Delay(350);
+           Check(await Js("document.body.matches('.glass:not(.liquid)')&&!document.querySelector('.glass__warp')")=="true","basic");
+           await Js("document.querySelector('[data-material=liquid]').click()");
+           await Task.Delay(420);
+           Check(await Js("!!document.querySelector('.material .glass__warp')")=="true","liquid");
+           Check(await Js("Math.abs(document.querySelector('.activeMarker').getBoundingClientRect().top-document.querySelector('aside .on').getBoundingClientRect().top)<2")=="true","marker");
+           report.Add("glass off, basic, liquid and moving marker passed");
          }
          if(route==10){
            await Js("document.querySelectorAll('.settingsTabs button')[1].click()");
@@ -109,6 +128,19 @@ partial class Bread {
          if(route==8){
             await Js("if(document.querySelector('main details'))document.querySelector('main details').open=true");
             await Task.Delay(1800);
+         }
+         if(route==7){
+            var fixture=new Job("smoke","Vanilla","running");
+            Send(new{queue=new[]{fixture}});
+            Send(new{progress=new{id=fixture.id,stage="assets",files=1476,count=5489,bytes=59220481,speed=1308500,retries=0}});
+            await Capture("downloading");
+            Check(await Js("document.querySelector('#progress').value===1476&&document.querySelector('#progress').max===5489&&document.querySelector('#speed').textContent.includes('1476 / 5489')&&document.querySelector('#percent').textContent==='26%'")=="true","progress");
+            Send(new{queue=new[]{fixture with{status="error"}}});
+            Send(new{jobError=new{id=fixture.id,reason="timeout"}});
+            await Task.Delay(250);
+            Check(await Js("!document.querySelector('#progress')&&document.querySelector('main').innerText.includes('Время ожидания')")=="true","timeout");
+            Send(new{queue=Jobs});
+            report.Add("download counts, percent and timeout passed");
          }
          if(route==6)await Task.Delay(1100);
          await Capture("page"+route);
@@ -207,6 +239,26 @@ partial class Bread {
     void Ok(string name)=>File.AppendAllText(Environment.GetCommandLineArgs().Contains("--packs")?"packs.log":"integration.log",DateTime.Now.ToString("T")+" "+name+"\n");
     settings["parallel"]=8;
     var game="1.21.1";
+    if(Environment.GetCommandLineArgs().Contains("--progress")){
+       var b=lib.items.FirstOrDefault(x=>x.game=="26.4"&&x.loader=="fabric");
+       if(b==null){
+          var item=new Build("","Progress","26.4","fabric","0.20.1",4096,1280,720,"","");
+          await Change("create",new JsonObject{["item"]=JsonSerializer.SerializeToNode(item)});
+          b=Current;
+          var source=lib.items.FirstOrDefault(x=>x.game=="26.4.1"&&x.loader=="vanilla");
+          if(source!=null)await CopyTree(Path.Combine(Folder(source),"assets"),Path.Combine(Folder(b),"assets"));
+       }
+       int done=0,total=0,samples=0;long received=0;
+       AssetSample=(n,count,bytes)=>{
+          Check(n>=done&&n<=count&&bytes>=received&&(total==0||total==count),"progress");
+          done=n;total=count;received=bytes;samples++;
+          if(samples<5||n==count)Ok($"files {done}/{total} network {bytes} bytes");
+       };
+       await Game(b,false,"");
+       Check(samples>=2&&done>128&&done==total&&File.Exists(Path.Combine(Folder(b),".prepared.json")),"install");
+       Ok($"progress passed {samples} samples {b.game} {b.loader} {b.build}");
+       return;
+    }
     if(Environment.GetCommandLineArgs().Contains("--versions")){
        var versions=(await Manifest()).A("versions");
        var sources=new Dictionary<string,Build>();

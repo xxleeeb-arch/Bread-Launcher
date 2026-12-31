@@ -1,3 +1,4 @@
+import {refreshGlass} from "./glass"
 import {sidebar} from "./sidebar"
 import L from "./locales.json"
 import {createElement,House,Boxes,Compass,Shirt,Server,Users,Newspaper,Download,Settings,Terminal,UserRound,Play,Plus,ChevronRight,Folder,Box,ArrowLeft,Search,SlidersHorizontal,CloudDownload,Monitor,Sun,Moon,Copy,Star,Trash2,ArrowUpRight,RefreshCw,ChevronDown,Image as ImageIcon,Palette,PackageOpen,Layers,HardDrive,Shield,Ellipsis} from "lucide"
@@ -9,14 +10,15 @@ function call(op,value="",extra={}){
  return new Promise((ok,no)=>{const id=String(++seq);waiting.set(id,{ok,no});api.postMessage({...extra,op,value,seq:id})})
 }
 function t(s){return s&&typeof s.ru==="string"?s[opts.lang==="en"?"en":"ru"]:s}
-const errors={size:L.sizeMismatch,http:L.transport,"http ":L.transport,"http Forbidden":L.notApproved,"http TooManyRequests":L.tooMany,"http Unauthorized":L.accountAction,MsalUiRequiredException:L.accountAction,login:L.signInWithMicrosoftFirst,client:L.signingInThroughBreadRequiresARegistered,clientId:L.enterAValidApplicationClientId,signedIn:L.signOutOfAllAccountsFirst,select:L.chooseAnInstance,game:L.gameVersionUnavailable,loader:L.loaderInstallationFailed,build:L.noCompatibleVersion,memory:L.checkRamAndWindowSize,flags:L.invalidJvmArguments,backup:L.noBackup,busy:L.anOperationIsInProgress,java:L.compatibleJavaNotFound,license:L.javaEditionEntitlementMissing,hash:L.checksumMismatch,signature:L.signatureNotVerified,subscribe:L.subscribeInSteamAndWaitForDownload,scene:L.useWallpaperEngineWindowForScenes,conflict:L.knownIncompatibility,source:L.noSupportedFileSource,dependencies:L.reviewDependenciesManually,offline:L.installOnlineFirst,expired:L.reconnectToRefreshLogin,path:L.unsupportedArchivePath,io:L.readOrWriteFailed,space:L.notEnoughSpace,format:L.unsupportedFormat,address:L.checkAddress,exists:L.folderAlreadyExists,invalid:L.checkInput,name:L.checkName,cancelled:L.stopped}
+const errors={timeout:L.timeout,size:L.sizeMismatch,http:L.transport,"http ":L.transport,"http Forbidden":L.notApproved,"http TooManyRequests":L.tooMany,"http Unauthorized":L.accountAction,MsalUiRequiredException:L.accountAction,login:L.signInWithMicrosoftFirst,client:L.signingInThroughBreadRequiresARegistered,clientId:L.enterAValidApplicationClientId,signedIn:L.signOutOfAllAccountsFirst,select:L.chooseAnInstance,game:L.gameVersionUnavailable,loader:L.loaderInstallationFailed,build:L.noCompatibleVersion,memory:L.checkRamAndWindowSize,flags:L.invalidJvmArguments,backup:L.noBackup,busy:L.anOperationIsInProgress,java:L.compatibleJavaNotFound,license:L.javaEditionEntitlementMissing,hash:L.checksumMismatch,signature:L.signatureNotVerified,subscribe:L.subscribeInSteamAndWaitForDownload,scene:L.useWallpaperEngineWindowForScenes,conflict:L.knownIncompatibility,source:L.noSupportedFileSource,dependencies:L.reviewDependenciesManually,offline:L.installOnlineFirst,expired:L.reconnectToRefreshLogin,path:L.unsupportedArchivePath,io:L.readOrWriteFailed,space:L.notEnoughSpace,format:L.unsupportedFormat,address:L.checkAddress,exists:L.folderAlreadyExists,invalid:L.checkInput,name:L.checkName,cancelled:L.stopped}
 function toast(text,bad=false){let n=$("#toast");n.textContent=text;n.hidden=false;n.classList.toggle("bad",bad);clearTimeout(toastTimer);toastTimer=setTimeout(()=>n.hidden=true,4700)}
 function fail(e){let s=String(e);toast(t(errors[s]||L.operationFailed)+(errors[s]?"":" · "+s),true)}
 api.addEventListener("message",({data:d})=>{
  if(d.seq){let p=waiting.get(d.seq);waiting.delete(d.seq);if(p)d.error?p.no(d.error):p.ok(d.value)}
  if(d.message)fail(d.message)
- if(d.queue){if(!state)return;let next=d.queue.find(j=>j.status==="running")?.id;if(next!==state.queue.find(j=>j.status==="running")?.id)active=null;state.queue=d.queue;if(route===7)downloads();counts()}
- if(d.progress){active=d.progress;showProgress()}
+ if(d.queue){if(!state)return;let next=d.queue.find(j=>j.status==="running")?.id;if(next!==state.queue.find(j=>j.status==="running")?.id){active=next?{id:next,time:performance.now()}:null;jobErrors.delete(next)}state.queue=d.queue;if(route===7)downloads();counts()}
+ if(d.progress?.id&&state?.queue.some(j=>j.id===d.progress.id&&j.status==='running')){active={...d.progress,time:performance.now()};showProgress()}
+ if(d.jobError){jobErrors.set(d.jobError.id,d.jobError.reason);if(route===7)downloads()}
  if(d.line){live.push(d.line);if(live.length>300)live.shift();let log=$("#live");if(log)log.textContent=live.join("\n")}
  if(d.offline)toast(t(L.offlineCached))
  if(d.hidden!=null){hidden=d.hidden;motion()}
@@ -40,10 +42,10 @@ function img(src){let a=el("img","thumb");a.src=src;a.alt="";a.loading="lazy";re
 function set(s){state=s;opts=s.settings}
 async function refresh(){set(await call("state"))}
 async function save(){await call("settings",opts);apply()}
-function motion(){let stop=hidden||document.hidden||route!==0;let video=$("video");if(stop)video.pause();else if(video.src)video.play().catch(()=>{});document.body.classList.toggle("still",opts.motion==="off"||hidden||document.hidden);document.dispatchEvent(new CustomEvent("breadvisibility",{detail:hidden||document.hidden}))}
+function motion(){refreshGlass();let stop=hidden||document.hidden||route!==0;let video=$("video");if(stop)video.pause();else if(video.src)video.play().catch(()=>{});document.body.classList.toggle("still",opts.motion==="off"||hidden||document.hidden);document.dispatchEvent(new CustomEvent("breadvisibility",{detail:hidden||document.hidden}))}
 document.addEventListener("visibilitychange",motion)
 document.addEventListener("keydown",e=>{if(e.repeat&&["Enter"," "].includes(e.key)&&e.target.closest("button"))e.preventDefault()})
-document.addEventListener("pointermove",e=>{if(opts.glass===false||opts.low)return;let a=e.target.closest("button");if(a){let r=a.getBoundingClientRect();a.style.setProperty("--x",e.clientX-r.left+"px");a.style.setProperty("--y",e.clientY-r.top+"px")}})
+document.addEventListener("pointermove",e=>{if(opts.glass===false||opts.low||!moving())return;let a=e.target.closest("button");if(a){let r=a.getBoundingClientRect();a.style.setProperty("--x",e.clientX-r.left+"px");a.style.setProperty("--y",e.clientY-r.top+"px")}})
 function lens(){
  const c=document.createElement("canvas");c.width=512;c.height=100
  const g=c.getContext("2d"),buf=g.createImageData(512,100)
@@ -63,6 +65,8 @@ function apply(){
  b.classList.toggle("light",!!light);b.classList.toggle("glass",opts.glass!==false);b.classList.toggle("reduce",opts.motion==="reduce")
  const prop=(k,v)=>b.style.setProperty("--"+k,v),g=Number(opts.strength??65)
  b.classList.toggle("low",!!opts.low)
+ b.classList.toggle("liquid",opts.glass!==false&&opts.material!=="basic")
+ prop("lens-strength",g/100)
  $("#bend").setAttribute("scale",g*.38)
  const accent=opts.color||"#ffbd57"
  const rgb=accent.slice(1).match(/../g).map(c=>parseInt(c,16)/255).map(n=>n<=.04045?n/12.92:((n+.055)/1.055)**2.4)
@@ -71,7 +75,7 @@ function apply(){
  const w=$("#wall"),v=$("video")
  const builtIn=state.swamp&&!["mill","dusk"].includes(opts.wall)?"swamp.jpg":"mill.png"
  let file=opts.wall&&/^[a-f0-9]{32}\.(webp|jpg|jpeg|png)$/.test(opts.wall)?"https://media.invalid/"+opts.wall:builtIn
- w.style.backgroundImage="url("+file+")";w.style.backgroundPosition=v.style.objectPosition=(opts.x??50)+"% "+(opts.y??50)+"%"
+ w.style.backgroundImage="url("+file+")";prop("art",w.style.backgroundImage);w.style.backgroundPosition=v.style.objectPosition=(opts.x??50)+"% "+(opts.y??50)+"%"
  w.style.transform=v.style.transform="scale("+((opts.zoom??100)/100)+")"
  w.style.filter=opts.wall==="dusk"?"hue-rotate(210deg) saturate(.72)":""
  if(!opts.video){v.pause();v.removeAttribute("src");v.load()}
@@ -90,13 +94,43 @@ function counts(){
   if(count)target.append(small(String(count)))
  }
 }
+const reduced=matchMedia("(prefers-reduced-motion: reduce)")
+const moving=()=>!document.body.matches(".still,.reduce")&&!reduced.matches
+const marker=el("div","activeMarker")
+function alignMenu(){
+ const target=aside.querySelector(".on")
+ if(!target)return
+ const distance=target.offsetTop-(new DOMMatrixReadOnly(getComputedStyle(marker).transform)).m42
+ if(moving()&&Math.abs(distance)>2&&marker.style.transform){
+    const y=Number(getComputedStyle(marker).scale.split(" ")[1])||1
+    marker.stretch?.cancel()
+    marker.stretch=marker.animate([{scale:"1 "+y},{scale:".96 "+(1+Math.min(.34,Math.abs(distance)/600)),offset:.32},{scale:"1.015 .96",offset:.76},{scale:"1 1"}],{duration:345,easing:"ease-out"})
+ }
+ marker.style.transform="translateY("+target.offsetTop+"px)"
+ marker.style.height=target.offsetHeight+"px"
+}
+new ResizeObserver(alignMenu).observe(aside)
+document.addEventListener("input",e=>{
+ if(e.isComposing||!e.target.matches("textarea,input:is([type=text],[type=number],[type=search],[type=url])")||!moving())return
+ const field=e.target
+ field.pulse?.cancel()
+ field.pulse=field.animate([{boxShadow:"inset 0 -2px var(--gold),0 0 0 3px color-mix(in srgb,var(--gold) 14%,transparent)"},{boxShadow:"inset 0 -1px transparent,0 0 0 3px transparent"}],{duration:280,easing:"ease-out"})
+})
 function menu(){
+ if(marker.isConnected&&aside.lang===document.documentElement.lang){
+    aside.querySelectorAll("[data-route]").forEach((a,n)=>{
+      a.classList.toggle("on",n===route)
+      if(n===route)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")
+    })
+    counts();alignMenu();return
+ }
+ aside.lang=document.documentElement.lang
  const focus=aside.contains(document.activeElement)
  const logo=img("bread.svg");logo.className=""
  const word=el("b","wordmark","Bread")
  const brand=el("div","brand row",el("div","loaf",logo),word)
  brand.title="Bread Launcher"
- aside.replaceChildren(brand)
+ aside.replaceChildren(brand,marker)
  nav.forEach(([s,i],n)=>{
    if(n===4)aside.append(el("div","break"))
    if(n===7)aside.append(el("div","spacer"))
@@ -104,13 +138,16 @@ function menu(){
    if(n===route)a.setAttribute("aria-current","page")
    a.title=t(s);a.setAttribute("aria-label",t(s));a.dataset.route=n;aside.append(a)
  })
- counts()
+ counts();alignMenu()
  if(focus)aside.querySelector(".on")?.focus({preventScroll:true})
 }
 function page(title){main.replaceChildren(el("h1","",t(title)));main.scrollTop=0}
 async function go(n){
  if(dispose&&dispose()===false)return
+ const direction=Math.sign(n-route)
  dispose=null;route=n;let id=++tick;menu();motion();main.className=n===0?"home":"stack";main.dataset.view=n;page(nav[n][0])
+ main.slide?.cancel()
+ if(direction&&moving())main.slide=main.animate([{transform:'translateY('+direction*9+'px)',opacity:.78},{transform:'none',opacity:1}],{duration:245,easing:'cubic-bezier(.18,.78,.18,1)'})
  try{await [home,builds,catalog,skins,()=>contacts(true),()=>contacts(false),news,downloads,accounts,logs,settings][n]()}
  catch(e){if(id===tick){fail(e);main.append(card(txt(t(errors[e]||L.dataUnavailable)),btn(L.retry,()=>go(n),RefreshCw)))}}
 }
@@ -216,6 +253,38 @@ function builds(){
    call("store",id).then(ok=>a.append(btn(ok?L.launch:L.officialStore,()=>call("store",id,{open:true}),ArrowUpRight))).catch(fail)
  }
 }
+function memoryPicker(ram,limit){
+ const stops=[512]
+ for(let gb=1;gb*1024<=limit;gb+=gb<4?1:gb<8?2:gb<16?4:gb<32?8:gb<64?16:gb<128?32:64)stops.push(gb*1024)
+ const fmt=mb=>Number((mb/1024).toFixed(2)).toLocaleString(opts.lang||"ru")
+ const slider=input(0,"range"),readout=el("output"),ticks=el("div","ramTicks")
+ slider.min=0;slider.max=stops.length-1;slider.step=1
+ slider.setAttribute("aria-label",t(L.memoryGB))
+ ram.min=512;ram.max=limit;ram.step=1;ram.setAttribute("aria-label",t(L.memoryGB)+" · "+t(L.unitMB))
+ function sync(){
+    const value=+ram.value
+    const ix=stops.reduce((a,v,i)=>Math.abs(v-value)<Math.abs(stops[a]-value)?i:a,0)
+    slider.value=ix
+    slider.style.setProperty("--fill",100*ix/Math.max(1,stops.length-1)+"%")
+    readout.value=fmt(value)+" "+t(L.unitGB)
+    slider.setAttribute("aria-valuetext",readout.value)
+    ;[...ticks.children].forEach((a,i)=>a.setAttribute("aria-pressed",String(stops[i]===value)))
+ }
+ function choose(i){ram.value=stops[i];sync()}
+ slider.oninput=()=>choose(+slider.value)
+ ram.oninput=sync
+ ram.onchange=()=>{ram.value=Math.min(limit,Math.max(512,Math.round(+ram.value)));sync()}
+ for(const [i,v] of stops.entries()){
+   const stop=btn(fmt(v),()=>choose(i))
+   stop.title=fmt(v)+" "+t(L.unitGB)
+   stop.setAttribute("aria-label",stop.title)
+   ticks.append(stop)
+ }
+ sync()
+ return el("div","ramBox",bar(row(el("strong","",t(L.memoryGB)),readout),
+    el("label","ramExact",ram,t(L.unitMB))),slider,ticks,
+    small(t(L.limitRam)+" "+fmt(limit)+" "+t(L.unitGB)))
+}
 async function edit(b,requested=""){
  page(b?L.editInstance:L.newInstance)
  let container=card(txt(t(L.loadingVersions)));main.append(container)
@@ -241,13 +310,13 @@ async function edit(b,requested=""){
     set(await call("change",b?"edit":"create",{item}));go(1)
  },Plus,"primary")
  const extra=el("details","advanced",el("summary","",t(L.advanced)),stack(
-   grid(label("RAM · MB ≤ "+state.limit,ram),label(L.width,width),label(L.height,height)),
+   grid(label(L.width,width),label(L.height,height)),
    row(java,btn(L.selectJava,async()=>{const path=await call("javaFile");if(path)java.value=path})),flags))
  extra.open=!!b
- container.classList.add("form")
+ container.classList.add("form");refreshGlass()
  const art=img("valley.svg");art.className="world"
  container.replaceChildren(el("div","naming",art,label(L.name,name)),grid(label(L.channel,type),label("Minecraft",games)),grid(label(L.loader,loader),label(L.loaderVersion,build)),
- extra,row(submit,btn(L.cancel,()=>go(1))))
+ memoryPicker(ram,state.limit),extra,row(submit,btn(L.cancel,()=>go(1))))
  await fill()
 }
 
@@ -321,9 +390,28 @@ async function news(){
    rows.append(el("article","",bar(row(photo,el("div","",h(r.title),small(new Date(r.date).toLocaleDateString(opts.lang||"ru",{day:"numeric",month:"long",year:"numeric"})))),row(read,open)),body))
  }
 }
-function showProgress(){if(!active||!$("#progress"))return;let p=$("#progress");p.max=Math.max(1,active.total);p.value=active.bytes;$("#speed").textContent=[active.bytes,active.total].map(n=>(n/1048576).toFixed(1)).join(" / ")+" MB · "+(active.speed/1048576).toFixed(2)+" MB/s"}
+const jobErrors=new Map()
+const stages={manifest:L.manifestStage,java:L.javaStage,client:L.clientStage,loader:L.loaderStage,assets:L.assetStage}
+function showProgress(){
+ const p=$("#progress")
+ if(!p)return
+ const a=active||{},total=a.count||a.total||0,value=a.count?a.files:a.bytes||0
+ p.hidden=!total
+ if(total){p.max=total;p.value=value}
+ const parts=[],mb=n=>(n/1048576).toFixed(1),elapsed=Math.floor((performance.now()-a.time)/1000)
+ $("#phase").textContent=t(stages[a.stage]||L.installing)
+ $("#percent").textContent=total?Math.floor(value*100/total)+"%":""
+ if(a.count)parts.push(t(L.filesCount)+" "+a.files+" / "+a.count)
+ if(a.bytes)parts.push(t(L.networkBytes)+" "+mb(a.bytes)+(a.total?" / "+mb(a.total):"")+" "+t(L.unitMB))
+ if(a.speed&&elapsed<3)parts.push((a.speed/1048576).toFixed(2)+" "+t(L.unitSpeed))
+ if(a.retries)parts.push(t(L.retries)+" "+a.retries)
+ if(elapsed>=5)parts.push(t(L.netWait)+" "+elapsed+" "+t(L.seconds))
+ $("#speed").textContent=parts.join("   ·   ")
+ $("#speed").hidden=!parts.length
+}
+setInterval(()=>{if(route===7&&active&&!hidden&&!document.hidden)showProgress()},1000)
 function downloads(){
- page(nav[7][0]);let progress=el("progress"),speed=small("");progress.id="progress";speed.id="speed"
+ page(nav[7][0])
  if(state.lib.items.length){
   let pick=select(state.lib.items.map(b=>[b.id,b.name]),state.lib.selected)
   main.append(row(pick,btn(L.queueInstall,async()=>{set(await call("enqueue","",{id:pick.value}));downloads()},Plus)))
@@ -331,8 +419,16 @@ function downloads(){
  if(!state.queue.length)main.append(el("div","empty",createElement(Download),h(t(L.noDownloads)),btn(L.instances,()=>go(1),Boxes)))
  for(let j of state.queue){
    const run=j.status==="running",control=async action=>{set(await call("queue",action,{id:j.id}));downloads()}
-   main.append(card(bar(h(j.name),t(({waiting:L.waiting,running:L.installing,paused:L.paused,done:L.done,error:L.error})[j.status])),run&&progress,run&&speed,row(
-   run||j.status==="waiting"?btn(L.pause,()=>control("paused")):j.status!=="done"&&btn(L.resume,()=>control("resume")),btn(L.remove137,()=>control("cancel")))))
+   const b=state.lib.items.find(b=>b.id===j.id)
+   const progress=el("progress"),speed=small(""),phase=el("span"),percent=el("strong")
+   progress.id="progress";progress.setAttribute("aria-label",t(L.installing));speed.id="speed";phase.id="phase";percent.id="percent"
+   const status=t(({waiting:L.waiting,running:L.installing,paused:L.paused,done:L.done,error:L.error})[j.status])
+   const item=card(bar(row(h(j.name),b&&small([b.game,b.loader,b.build].join(" "))),status),
+     run&&bar(phase,percent),run&&progress,run&&speed,
+     j.status==="error"&&txt(t(errors[jobErrors.get(j.id)]||L.operationFailed)),
+     row(run||j.status==="waiting"?btn(L.pause,()=>control("paused")):j.status!=="done"&&btn(j.status==="error"?L.retry:L.resume,()=>control("resume")),btn(L.remove137,()=>control("cancel"))))
+   if(run)item.classList.add("queueCard")
+   main.append(item)
  }
  showProgress();let a=el("pre","",live.join("\n"));a.id="live";main.append(a)
 }
@@ -419,16 +515,27 @@ function settings(){
  palette.append(color);swatches()
  const language=select([["ru","Русский"],["en","English"]],opts.lang||"ru",prop("lang"))
  const pair=(name,control)=>el("div","pref",el("span","",t(name)),control)
- const glass=toggle("Liquid Glass","glass",true)
+ const glass=el("div","material")
+ for(const [key,caption] of [["off",L.off],["basic",L.baseGlass],["liquid","Liquid Glass"]]){
+   const choice=btn(caption,async()=>{
+      opts.glass=key!=="off"
+      if(opts.glass)opts.material=key
+      adjust();apply();await save()
+   })
+   choice.dataset.material=key;glass.append(choice)
+ }
  const intensity=range("strength",0,100,65)
- const adjust=()=>intensity.querySelector("input").disabled=opts.glass===false
- glass.addEventListener("change",adjust)
+ function adjust(){
+   intensity.querySelector("input").disabled=opts.glass===false
+   const current=opts.glass===false?"off":opts.material||"liquid"
+   glass.querySelectorAll("button").forEach(a=>a.setAttribute("aria-pressed",String(a.dataset.material===current)))
+ }
  adjust()
  const look=card(pair(L.theme,themes),pair(L.themeColor,palette),
    pair(L.language,language),
    pair(L.customFont,row(btn(L.chooseFont,async()=>{let f=await call("font");if(f)await prop("font")(f)}),btn("Roboto Flex",()=>prop("font")("")))),
-   pair(L.motionGlass,row(glass,toggle(L.lowGpu,"low"))),
-   pair(L.intensity,intensity),
+   pair(L.material,glass),
+   pair(L.intensity,row(intensity,toggle(L.lowGpu,'low'))),
    pair(L.motion,select([["full",t(L.full)],["reduce",t(L.reduced)],["off",t(L.off)]],opts.motion||"full",prop("motion"))))
  look.classList.add("look")
  main.append(look,
@@ -445,7 +552,8 @@ function settings(){
    settingsGroup=which
    sections.forEach((section,i)=>section.hidden=[0,1,1,2,3][i]!==which)
    ;[...tabs.children].forEach((a,i)=>a.setAttribute("aria-pressed",String(which===i)))
-   main.scrollTop=0
+   main.scrollTop=0;refreshGlass()
+   if(moving())for(const section of sections.filter(s=>!s.hidden))section.animate([{opacity:.6,transform:'translateY(5px)'},{opacity:1,transform:'none'}],{duration:180,easing:'ease-out'})
  }
  groups.forEach(([label,icon],i)=>tabs.append(btn(label,()=>activate(i),icon)))
  main.children[0].after(tabs)

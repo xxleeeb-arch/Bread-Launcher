@@ -18,7 +18,7 @@ if(!$SkipRestore){
 }
 ./node_modules/.bin/esbuild.cmd ui/app.js --bundle --minify --outfile=web/bundle.js
 foreach($l in "latin","cyrillic"){Copy-Item "node_modules/@fontsource-variable/roboto-flex/files/roboto-flex-$l-wght-normal.woff2" "web/$l.woff2"}
-foreach($lib in '@fontsource-variable/roboto-flex','skinview3d','skinview-utils','three','lucide'){
+foreach($lib in '@fontsource-variable/roboto-flex','skinview3d','skinview-utils','three','lucide','react','react-dom','scheduler','liquid-glass-react'){
   $name=$lib.Split('/')[-1]
   Copy-Item "node_modules/$lib/LICENSE" "web/$name.LICENSE.txt"
 }

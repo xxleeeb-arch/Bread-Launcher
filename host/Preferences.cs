@@ -25,7 +25,7 @@ static class Preferences {
        var s=value.S(key);
        if(Regex.IsMatch(s,pattern,RegexOptions.CultureInvariant))result[key]=s;
     }
-    Choice("lang","en","ru");Choice("theme","system","dark","light");Choice("motion","full","off","reduce");
+    Choice("material","basic","liquid");Choice("lang","en","ru");Choice("theme","system","dark","light");Choice("motion","full","off","reduce");
     Number("sidebar",64,360);Number("strength",0,100);Number("zoom",100,200);Number("dim",0,85);
     Number("x",0,100);Number("y",0,100);Number("parallel",1,8);
     Text("color",@"\A#[0-9a-fA-F]{6}\z");
